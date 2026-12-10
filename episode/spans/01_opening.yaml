@@ -1,0 +1,22 @@
+# The opening: arriving on the beach, Yanis tells the disaster, Pompon walks by, Agatha calls on the Kiwi-phone,
+# then one simple question with two ideas.
+
+nodes:
+  - id: opening
+    interruptible: false
+    say: |
+      <character name="narrator"/> <audio track="music" src='/music/beach-theme.wav' loop="true" volume="0.15"/> <audio track="ambient" src='/amb/beach.wav' loop="true" volume="0.1"/> [cheerful] What a beautiful sunny day, ${player_name}! [cheerful] Welcome to Cocobanana beach, for the grand final of the Jeux Cocolympiques: the sandcastle contest! [lively] But here comes Yanis le Maïs, running toward you! <audio src='/sfx/running-footsteps.wav'/>
+      <character name="yanis"/> [panicked] ${player_name}, quick! [panicked] It's a TOTAL disaster! [panicked] All the shells on the beach have DISAPPEARED! <audio src='/sfx/cartoon-panic.wav'/> [worried] And without shells, my castle is going to look completely bare!
+      <character name="narrator"/> [mysterious] But look closely! [astonished] A big round grapefruit with star-shaped sunglasses is strolling along the beach, with a big smile...
+      <character name="yanis"/> [suspicious] That's Pompon LeMousse, my rival. [suspicious] He'll do anything to spoil the contest!
+      <audio src="/sfx/kiwi-phone-ring.wav"/>
+      <pedalboard track="foreground">
+        <bitcrush bit_depth="5"/>
+        <highpass_filter cutoff_frequency_hz="600"/>
+        <lowpass_filter cutoff_frequency_hz="1000"/>
+        <distortion drive_db="15"/>
+      </pedalboard>
+      <character name="agatha"/> [excited] Coucoubidou, ${player_name}! [lively] A case on the beach, fantastikiwi! [encouraging] I'm staying at the agency: call me on the Kiwi-phone whenever you need me!
+      <pedalboard track="foreground"></pedalboard>
+      <character name="narrator"/> [enthusiastic] The contest hasn't started yet, and you're the one who decides! [curious] Do you want to look for the shells, or for other treasures to decorate Yanis's castle?
+    next: exit

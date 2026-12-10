@@ -1,0 +1,102 @@
+{
+  "stand": {
+    "name": "Yanis's ice cream stand",
+    "transition": "STAND",
+    "sound": "the little bell of the stand",
+    "sound_file": "/sfx/stand-bell.wav",
+    "you_see": [
+      "a striped counter with tubs of ice cream in every color",
+      "Yanis's sandcastle, completely bare, without a single shell"
+    ],
+    "character": {
+      "id": "yanis",
+      "name": "Yanis le Maïs",
+      "mood": "panicking, his ice creams are melting and the contest is coming",
+      "wants": "to win the contest with a magnificent castle",
+      "knows": "At dawn, as he opened his stand, he saw Pompon LeMousse walk by with a big bag that went \"clink-clink\"."
+    },
+    "leads": {
+      "culprit": "Yanis remembers a strange noise this morning, at dawn.",
+      "shells": "Yanis wonders where that big bag went.",
+      "decorations": "Yanis looks at his colorful wooden spoons: \"What if we decorated with these?\""
+    },
+    "clue": "At dawn, Yanis saw Pompon walk by with a big bag that went \"clink-clink\".",
+    "decorations": ["colorful wooden spoons", "empty ice cream cones", "chocolate chips"],
+    "next": ["stage", "water", "dunes"]
+  },
+  "stage": {
+    "name": "the judges' stage",
+    "transition": "STAGE",
+    "sound": "the crackling microphone and the crowd",
+    "sound_file": "/sfx/crowd-cheering.wav",
+    "you_see": [
+      "a platform with bunting in every color",
+      "the contest trophy shining in the sun"
+    ],
+    "character": {
+      "id": "mayor",
+      "name": "Thomas Tomate, the mayor",
+      "mood": "solemn and proud, he is rehearsing his prize-giving speech",
+      "wants": "a beautiful contest, with no arguing, for the whole town",
+      "knows": "This morning, Pompon LeMousse bragged to him that he would have \"the shiniest castle on the beach\"."
+    },
+    "leads": {
+      "culprit": "The mayor says one contestant did a lot of bragging this morning.",
+      "shells": "The mayor finds it odd that a castle could shine without any shells.",
+      "decorations": "The mayor shows the bunting and ribbons from the prize-giving: he has lots to spare."
+    },
+    "clue": "This morning, Pompon bragged that he would have \"the shiniest castle on the beach\".",
+    "decorations": ["bunting", "ribbons from the prize-giving", "confetti"],
+    "next": ["stand", "water", "dunes"]
+  },
+  "water": {
+    "name": "the water's edge and its rock pools",
+    "transition": "WATER",
+    "sound": "the waves and the seagulls",
+    "sound_file": "/amb/waves-seagulls-short.wav",
+    "you_see": [
+      "rock pools where the waves make foam",
+      "the lifeguard's tall chair, with its red umbrella"
+    ],
+    "character": {
+      "id": "pascal",
+      "name": "Pascal Pastèque, the lifeguard",
+      "mood": "calm and watchful, he keeps an eye on the sea with his binoculars",
+      "wants": "everyone to have a lovely day at the beach",
+      "knows": "This morning, from his tall chair, he saw tracks that smell of grapefruit heading to the dunes, with shells dropped along the way."
+    },
+    "leads": {
+      "culprit": "Pascal noticed a funny smell on the sand this morning.",
+      "shells": "Pascal points at a shell lying alone on the sand, then another one, further on, toward the dunes.",
+      "decorations": "Pascal points at the smooth pebbles and the driftwood the sea brought in last night."
+    },
+    "clue": "Tracks that smell of grapefruit head to the dunes, with shells dropped along the way.",
+    "decorations": ["smooth pebbles", "driftwood", "seagull feathers"],
+    "next": ["stand", "stage", "dunes"]
+  },
+  "dunes": {
+    "name": "the dunes",
+    "transition": "DUNES",
+    "sound": "the wind in the grass",
+    "sound_file": "",
+    "you_see": [
+      "tall grass dancing in the wind (we don't pull it out, it holds the dune together)",
+      "Pompon LeMousse, sitting on a big, lumpy towel"
+    ],
+    "character": {
+      "id": "pompon",
+      "name": "Pompon LeMousse",
+      "mood": "grumpy and show-offy, he acts as if nothing happened",
+      "wants": "to win the contest, and for nobody to look under his towel",
+      "knows": "He picked up all the shells on the beach and hides them under his towel, because he is jealous of Yanis's castle. He won't admit it until someone looks underneath."
+    },
+    "leads": {
+      "culprit": "Pompon's towel goes \"clink-clink\" when he moves.",
+      "shells": "Pompon's towel is all lumpy, as if there were lots of little things underneath.",
+      "decorations": "Little sticks and an old forgotten bucket are lying in the sand."
+    },
+    "clue": "The towel goes \"clink-clink\" when Pompon moves.",
+    "decorations": ["little sticks", "an old forgotten bucket"],
+    "next": ["stand", "stage", "water"]
+  }
+}

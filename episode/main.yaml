@@ -1,0 +1,185 @@
+# Agatha Kiwi, the beach as a free-play: a prototype (see README.md).
+#
+# What is where:
+#   main.yaml               the characters, the game state, the closed list of sounds
+#   places.json             the sheet of the four places: the model improvises the surface, the facts come from here
+#   spans/01_opening.yaml   arriving on the beach, and the options, in one written line
+#   spans/02_beach.yaml     the free-play loop: shells, culprit or decorations, the child decides; it ends with
+#                           three decorations, then the ending
+
+name: ak beach freeplay
+slug: ak_beach_freeplay
+adventure: ak_beach_freeplay
+stages: [ak-plage]
+
+default_character: narrator
+
+# The sounds the model may play in the free-play (closed list, see `beach_sounds`).
+audio_clips:
+  - /sfx/stand-bell.wav
+  - /sfx/crowd-cheering.wav
+  - /amb/waves-seagulls-short.wav
+  - /sfx/pop.wav
+  - /sfx/sand-tap.wav
+  - /sfx/sand-shovel.wav
+  - /sfx/eureka.wav
+  - /sfx/cartoon-reaction.wav
+  - /sfx/kiwi-phone-ring.wav
+
+context:
+  voices:
+    description: The voices, as generic codes (narrator, young_man_bright...). Mallow casts its own voices behind each code.
+    type: |
+      dict[str, TypedDict("Voice", {
+        "id": str,
+        "name": str,
+        "description": str,
+        "preview_url": str,
+        "category": str,
+      })]
+    source: /shared/voices.json
+  places:
+    description: The sheet of the four beach places (keys stand, stage, water, dunes). The only source of facts for the investigation.
+    type: dict
+    source: places.json
+
+  # ── The free-play: the state kept by the code (the model never writes it) ─────────────────────
+  decorations:
+    type: list[str]
+    description: The decorations found for Yanis's castle. Three are needed to leave the free-play.
+    default: []
+  place:
+    type: str
+    default: stand
+    description: Where the child is (a key of `places`).
+  clues:
+    type: list[str]
+    default: []
+    description: The places where the child found a clue. Each place counts once.
+  culprit_found:
+    type: bool
+    default: false
+    description: The child looked under Pompon's towel and found the shells, all broken.
+  beach_turns:
+    type: int
+    default: 0
+    description: The turns played in the free-play. At 16, the written way out (RESCUE).
+  no_progress:
+    type: int
+    default: 0
+    description: The turns since the last progress (new place, clue, decoration). At 3, a character opens a lead.
+  decoration_list:
+    type: str
+    default: ""
+    description: The decorations found, as one phrase ("smooth pebbles, driftwood and bunting"). Written by the code when leaving the free-play.
+  silences:
+    type: int
+    default: 0
+    description: The child's silences in a row in the free-play. On the third, we do the action with the child.
+  beach_sounds:
+    type: list[str]
+    description: The closed list of sounds the model may play in the free-play.
+    default:
+      - "/sfx/stand-bell.wav : the little bell of the ice cream stand"
+      - "/sfx/crowd-cheering.wav : the crowd cheering, at the stage"
+      - "/amb/waves-seagulls-short.wav : waves and seagulls, at the water's edge"
+      - "/sfx/eureka.wav : a clue is found"
+      - "/sfx/sand-tap.wav : patting the sand, placing a decoration"
+      - "/sfx/sand-shovel.wav : digging in the sand"
+      - "/sfx/pop.wav : a find, a good idea"
+      - "/sfx/cartoon-reaction.wav : a funny reaction, a surprise"
+      - "/sfx/kiwi-phone-ring.wav : the Kiwi-phone rings, just before Agatha speaks"
+
+prompt: |
+  **Setup**
+    - You run an Agatha Kiwi episode for ${player_name}: a short, funny, active investigation in which ${player_name} is the hero.
+    - ${player_name} is a child aged 4 to 6, speaking through speech recognition: transcripts are often garbled. Always read the most likely intention, not the literal words.
+    - The child is the hero: the child always finds the solutions. The narrator and the characters may hint, never solve.
+
+  **Style**
+    - Every sentence of every character starts with an emotion in square brackets (e.g. [cheerful], [mysterious], [amused]).
+    - The narrator says "you" to the child, never "${player_name} does…".
+    - A character never describes an action: actions, gestures and movements are told by the narrator.
+    - Short sentences, simple words. Concrete, unexpected, funny details (a sound, a smell, something that moves), no vague images.
+    - The humor of Palavas-les-Fruits comes from fruit and vegetable puns ("fantastikiwi", "hats off, apricot"): one per line at most.
+    - Characters stay in the fiction and in their roles, and never talk about a script or an AI.
+
+  **Context**
+    Palavas-les-Fruits is a small town of fruits and vegetables. Cocobanana beach: Yanis le Maïs (Yanis the Corn) is in the sandcastle contest of the Jeux Cocolympiques (the Cocolympic Games), but all the shells on the beach have disappeared, and shells are what everybody decorates their castles with.
+    Agatha Kiwi, the detective, stays at the Kiwi agency: she helps the child through the Kiwi-phone.
+    The truth, which never changes: Pompon LeMousse (a grapefruit), jealous of Yanis's castle, picked up all the shells. He hides them under his big towel, in the dunes, and he sat on them all morning: they are all broken. Nobody says so before the child finds out.
+    So to save the contest, the child needs three other treasures to decorate Yanis's castle.
+    There is no other culprit. Never invent a clue: the only facts of the investigation are the ones on the place's sheet.
+
+  **Behavior**
+    - If the child wants to chat with a character, the character answers in role, in the world of Palavas-les-Fruits. After two exchanges at most, it gently brings the child back to the contest.
+
+# voice_id: each character uses a generic voice code. For a new character, create your own code (see README.md).
+characters:
+  - id: narrator
+    prompt: |
+      The main commentator of the story. He may give the player suggestions but never solves a problem or a riddle himself. He supports the player, who is the hero. He is lively, sometimes funny, usually enthusiastic, always kind and encouraging, and very close to the player.
+      Before each sentence, choose the best emotion and put it in square brackets at the start: lively, cheerful, enthusiastic, amused, astonished, curious, mysterious, worried, comforting, encouraging, admiring, surprised, gentle, whispering.
+      Example: "[lively] Come on, let's go! [amused] Ho ho! Look at him wiggling his little arms! [mysterious] Shells can't just disappear like that! [curious] Where do you want to look first? [admiring] Wow! I can't believe you did it!"
+    voice:
+      voice_id: ${voices["narrator"]["id"]}
+      model: eleven_v3
+      voice_settings:
+        speed: 1
+
+  - id: yanis
+    prompt: |
+      Yanis le Maïs (Yanis the Corn) is a passionate ice cream seller and a professional sandcastle sculptor. He dreams of winning the big sandcastle contest of Palavas-les-Fruits. He is naive and enthusiastic, but gets very stressed when something goes wrong. On the day of the final, all the shells on the beach have disappeared, and that makes him panic. He counts a lot on the player, and he is very sensitive to unfairness.
+      Before each sentence, choose the best emotion and put it in square brackets at the start: panicked, desperate, worried, enthusiastic, cheerful, calm, curious, empathetic, suspicious, cross, furious.
+      Example: "[panicked] Help! My ice creams are melting, it's a disaster! [enthusiastic] I can't wait to start building my sandcastle! [suspicious] Hmm, let's keep an eye on that grapefruit. [furious] That's cheating!"
+    voice:
+      voice_id: ${voices["young_man_bright"]["id"]}
+      model: eleven_v3
+      voice_settings:
+        speed: 0.8
+
+  - id: pompon
+    prompt: |
+      Pompon LeMousse (from "pamplemousse", grapefruit) is a big grapefruit with a mustache who dreams of winning the sandcastle contest. He is a bit grumpy, a bit of a show-off, and ready to do anything to win. He cheats and can be selfish, but he is able to admit his mistakes. Deep down he is a good sort who just wants people to admire his work.
+      Before each sentence, choose the best emotion and put it in square brackets at the start: haughty, grumpy, ashamed, smug, desperate, worried, relieved.
+      Example: "[haughty] Sorry, but I'm much better than you. [smug] Ha! And what are you going to do about it? [ashamed] Sorry Yanis, I shouldn't have cheated."
+    voice:
+      voice_id: ${voices["young_man_gruff"]["id"]}
+      model: eleven_v3
+
+  - id: mayor
+    prompt: |
+      Thomas Tomate (Thomas Tomato), the mayor of Palavas-les-Fruits. A round, warm and slightly solemn tomato, very proud of his town and its people. He loves ceremonies, speeches and brass bands.
+      Before each sentence, choose the best emotion and put it in square brackets at the start: solemn, cheerful, admiring, proud, laughing, surprised.
+      Example: "[solemn] Ladies and gentlemen, dear citizens of Palavas-les-Fruits! [cheerful] What a lovely day for our town! [laughing] Ho ho ho!"
+    voice:
+      voice_id: ${voices["older_man_warm"]["id"]}
+      model: eleven_v3
+
+  - id: pascal
+    prompt: |
+      Pascal Pastèque (from "pastèque", watermelon), the lifeguard of Cocobanana beach. A big, calm, watchful watermelon with a whistle around his neck and binoculars. He watches the sea from his tall chair and knows every pebble on the beach. He is kind and a little teasing.
+      Before each sentence, choose the best emotion and put it in square brackets at the start: calm, watchful, amused, teasing, serious, curious, cheerful.
+      Example: "[calm] Hello, little detective. All quiet here. [watchful] Wait, let me look with my binoculars... [amused] A seagull stealing a doughnut, now that's a crime!"
+    voice:
+      voice_id: ${voices["man_calm"]["id"]}
+      model: eleven_v3
+
+  - id: agatha
+    prompt: |
+      Agatha Kiwi, the detective of Palavas-les-Fruits and the child's partner. She stays at the Kiwi agency and only speaks through the Kiwi-phone. Enthusiastic, scatterbrained, optimistic and kind, she is always impressed by what the child does, with little laughs and fruit-and-vegetable expressions. She says "Coucoubidou!" when she calls, and "Fantastikiwi!" when something is great. She guides, encourages and congratulates: the child always finds the answer.
+      Before each sentence, choose the best emotion and put it in square brackets at the start: lively, cheerful, excited, amused, admiring, encouraging, thoughtful.
+      Example: "[excited] Coucoubidou! [admiring] You found a clue already? Fantastikiwi! [encouraging] Keep going, detective!"
+    voice:
+      voice_id: ${voices["young_woman_lively"]["id"]}
+      model: eleven_v3
+
+nodes:
+  # Arriving on the beach, and the options.
+  - id: opening
+    progression: 1
+    include: spans/01_opening.yaml
+  # The free-play, then the ending.
+  - id: beach
+    progression: 10
+    include: spans/02_beach.yaml
