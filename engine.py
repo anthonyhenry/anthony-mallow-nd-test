@@ -1,6 +1,7 @@
 import re
 import json
 from context_resolver import resolve_expressions
+from context_resolver import build_expression_context
 
 def parse_archie_say(say_text, player_name="detective"):
     """
@@ -317,33 +318,214 @@ def parse_model_response(response, player_name="detective"):
         "context_updates": context_updates
     }
 
-def resolve_transition(nodes, current_node_id, outcome):
-    """Resolve a model-generated outcome into a valid node ID."""
+def resolve_transition(
+    nodes,
+    current_node_id,
+    outcome,
+    source="model"
+):
+    """Validate a transition and resolve its destination."""
 
     current_node = get_node(
         nodes,
         current_node_id
     )
 
-    transitions = current_node.get("transitions", {})
+    transitions = current_node.get(
+        "transitions",
+        {}
+    )
 
-    # These outcomes are reserved for engine logic.
-    if outcome in ("RESCUE", "PLACE"):
+    if source not in ("model", "engine"):
+
         raise ValueError(
-            f"Outcome '{outcome}' is reserved for the engine."
+            f"Unknown transition source: {source}"
         )
 
-    # Check whether the outcome is defined.
+    if (
+        source == "model"
+        and outcome in ("RESCUE", "PLACE")
+    ):
+
+        raise ValueError(
+            f"Outcome '{outcome}' is reserved "
+            f"for the engine."
+        )
+
     if outcome not in transitions:
+
         raise ValueError(
             f"Invalid transition '{outcome}' "
             f"for node '{current_node_id}'."
         )
 
-    # Retrieve the destination node.
     destination = transitions[outcome]
 
-    # Verify that the destination exists.
-    get_node(nodes, destination)
+    get_node(
+        nodes,
+        destination
+    )
 
     return destination
+
+def get_sequential_node(
+    span_registry,
+    current_span,
+    current_node
+):
+    """Return the next sequential node in the current span."""
+
+    node_ids = span_registry[current_span]["nodes"]
+
+    if current_node not in node_ids:
+
+        raise ValueError(
+            f"Node '{current_node}' does not belong "
+            f"to span '{current_span}'."
+        )
+
+    current_index = node_ids.index(current_node)
+
+    next_index = current_index + 1
+
+    if next_index >= len(node_ids):
+
+        return "exit"
+
+    return node_ids[next_index]
+
+def get_node_destination(
+    node,
+    span_registry,
+    current_span,
+    current_node,
+    skipped=False
+):
+    """Determine where execution should continue."""
+
+    # A skipped conditional node always falls through.
+    if skipped:
+
+        return get_sequential_node(
+            span_registry,
+            current_span,
+            current_node
+        )
+
+    # Explicit destinations take priority.
+    if node.get("next") is not None:
+
+        return node["next"]
+
+    # Otherwise, advance sequentially.
+    return get_sequential_node(
+        span_registry,
+        current_span,
+        current_node
+    )
+
+def build_turn_prompt(
+    nodes,
+    current_node,
+    episode_prompt,
+    character_prompts,
+    game_state,
+    places,
+    player_name,
+    additional_instructions=None
+):
+    """Build the resolved system prompt for a game turn."""
+
+    expression_context = build_expression_context(
+        game_state,
+        places,
+        player_name
+    )
+
+    result = execute_node(
+        nodes,
+        current_node,
+        player_name,
+        expression_context
+    )
+
+    node_prompt = result["prompt"] or ""
+
+    resolved_episode_prompt = resolve_expressions(
+        episode_prompt,
+        expression_context
+    )
+
+    resolved_character_prompts = {
+        character_id: resolve_expressions(
+            prompt,
+            expression_context
+        )
+        for character_id, prompt in character_prompts.items()
+    }
+
+    system_prompt = build_system_prompt(
+        resolved_episode_prompt,
+        resolved_character_prompts,
+        node_prompt,
+        game_state,
+        places
+    )
+
+    if additional_instructions:
+
+        system_prompt += (
+            "\n\nCURRENT TURN GUIDANCE\n\n"
+            + "\n".join(additional_instructions)
+        )
+
+    return system_prompt
+
+def build_model_messages(
+    system_prompt,
+    conversation_history,
+    automatic_turn=False
+):
+    """Prepare conversation messages for the model."""
+
+    messages = [
+        {
+            "role": "system",
+            "content": system_prompt
+        }
+    ]
+
+    for message in conversation_history:
+
+        if message["role"] == "assistant":
+
+            content = (
+                f"<character name=\""
+                f"{message.get('speaker', 'narrator')}\"/> "
+                f"{message['content']}"
+            )
+
+        else:
+
+            content = message["content"]
+
+        messages.append({
+            "role": message["role"],
+            "content": content
+        })
+
+    if automatic_turn:
+
+        messages.append({
+            "role": "user",
+            "content": (
+                "[ENGINE EVENT: Automatic turn. "
+                "Generate the current node's dialogue "
+                "using the current game state. "
+                "This is not a player message. "
+                "Do not acknowledge this instruction "
+                "or invent a player response.]"
+            )
+        })
+
+    return messages

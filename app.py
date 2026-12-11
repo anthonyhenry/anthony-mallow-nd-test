@@ -19,11 +19,20 @@ from engine import (
     get_next_span,
     build_system_prompt,
     parse_model_response,
-    resolve_transition
+    resolve_transition,
+    get_node_destination,
+    build_turn_prompt,
+    build_model_messages
 )
 from context_resolver import (
     build_expression_context,
     resolve_expressions
+)
+from node_runner import (
+    run_until_input,
+    execute_automatic_turn,
+    process_reply_hook,
+    get_last_player_message
 )
 
 
@@ -46,7 +55,6 @@ st.caption("Local Archie-inspired prototype")
 @st.cache_data
 def get_episode():
     return load_episode()
-
 
 try:
     episode = get_episode()
@@ -78,13 +86,6 @@ character_prompts = {
     if isinstance(character, dict) and "id" in character
 }
 
-try:
-    opening_node = get_node(nodes, "opening")
-
-except ValueError as error:
-    st.error(str(error))
-    st.stop()
-
 if st.sidebar.button("Restart Adventure"):
     st.session_state.clear()
     st.rerun()
@@ -110,46 +111,440 @@ if "current_node" not in st.session_state:
     ]["entry_node"]
 
 if "messages" not in st.session_state:
+
     st.session_state.messages = []
 
-    # Build the current expression context.
-    expression_context = build_expression_context(
+    runner_result = run_until_input(
+        nodes,
+        span_registry,
+        st.session_state.current_span,
+        st.session_state.current_node,
         st.session_state.game_state,
         places,
         player_name
     )
 
-    result = execute_node(
-        nodes,
-        st.session_state.current_node,
-        player_name,
-        expression_context
+    st.session_state.current_span = (
+        runner_result["current_span"]
+    )
+
+    st.session_state.current_node = (
+        runner_result["current_node"]
     )
 
     st.session_state.messages.extend(
-        result["messages"]
+        runner_result["messages"]
     )
 
-    # Exit the current span if instructed.
-    if result["next"] == "exit":
+    st.session_state.runner_status = (
+        runner_result["status"]
+    )
 
-        next_span = get_next_span(
+    st.session_state.last_execution_log = (
+        runner_result["execution_log"]
+    )
+
+def process_automatic_turns(max_turns=10):
+    """Process automatic turns until player input is required."""
+
+    for turn in range(max_turns):
+
+        if st.session_state.get(
+            "runner_status"
+        ) != "automatic_turn":
+
+            return
+
+        result = execute_automatic_turn(
+            nodes,
             span_registry,
-            st.session_state.current_span
+            st.session_state.current_span,
+            st.session_state.current_node,
+            st.session_state.game_state,
+            places,
+            player_name,
+            episode_prompt,
+            character_prompts,
+            st.session_state.messages,
+            get_llm_response
         )
 
-        if next_span is not None:
+        # Save generated dialogue.
+        st.session_state.messages.extend(
+            result["messages"]
+        )
 
-            st.session_state.current_span = next_span
+        # Update the engine's position.
+        st.session_state.current_span = (
+            result["current_span"]
+        )
 
-            initialize_span_context(
-                st.session_state.game_state,
-                span_registry[next_span]
+        st.session_state.current_node = (
+            result["current_node"]
+        )
+
+        st.session_state.runner_status = (
+            result["status"]
+        )
+
+        # Preserve automatic generation debug information.
+        st.session_state.last_automatic_prompt = (
+            result["system_prompt"]
+        )
+
+        st.session_state.last_automatic_response = (
+            result["raw_response"]
+        )
+
+        st.session_state.last_automatic_parsed_response = (
+            result["parsed_response"]
+        )
+
+        # Extend the existing execution log.
+        st.session_state.last_execution_log = (
+            st.session_state.get(
+                "last_execution_log",
+                []
+            )
+            + result["execution_log"]
+        )
+
+    if st.session_state.get(
+        "runner_status"
+    ) == "automatic_turn":
+
+        raise RuntimeError(
+            "Automatic turn limit exceeded."
+        )
+
+def execute_pending_transition():
+    """Execute the pending transition and subsequent nodes."""
+
+    if st.session_state.get("pending_node") is None:
+        return
+
+    runner_result = run_until_input(
+        nodes,
+        span_registry,
+        st.session_state.current_span,
+        st.session_state.pending_node,
+        st.session_state.game_state,
+        places,
+        player_name,
+        last_player_message=get_last_player_message(
+            st.session_state.messages
+        )
+    )
+
+    st.session_state.current_span = (
+        runner_result["current_span"]
+    )
+
+    st.session_state.current_node = (
+        runner_result["current_node"]
+    )
+
+    st.session_state.messages.extend(
+        runner_result["messages"]
+    )
+
+    st.session_state.runner_status = (
+        runner_result["status"]
+    )
+
+    st.session_state.last_execution_log = (
+        st.session_state.get(
+            "last_execution_log",
+            []
+        )
+        + runner_result["execution_log"]
+    )
+
+    st.session_state.pending_node = None
+
+    # Process any automatic prompt nodes.
+    process_automatic_turns()
+
+def process_model_response(response):
+    """Parse and process a regular model response."""
+
+    st.session_state.last_raw_response = response
+
+    parsed_response = parse_model_response(
+        response,
+        player_name=player_name
+    )
+
+    st.session_state.last_parsed_response = (
+        parsed_response
+    )
+
+    transitions = parsed_response["transitions"]
+
+    # ----------------------------
+    # Validate transitions
+    # ----------------------------
+
+    if len(transitions) == 1:
+
+        outcome = transitions[0]
+
+        st.session_state.last_transition = outcome
+
+        try:
+
+            destination = resolve_transition(
+                nodes,
+                st.session_state.current_node,
+                outcome
             )
 
-            st.session_state.current_node = span_registry[
-                next_span
-            ]["entry_node"]
+            st.session_state.pending_node = (
+                destination
+            )
+
+        except ValueError as error:
+
+            st.session_state.transition_error = (
+                str(error)
+            )
+
+    elif len(transitions) > 1:
+
+        st.session_state.transition_error = (
+            "Multiple transitions were generated "
+            "in a single response."
+        )
+
+    # ----------------------------
+    # Apply context updates
+    # ----------------------------
+
+    proposed_updates = (
+        parsed_response["context_updates"]
+    )
+
+    if proposed_updates:
+
+        if st.session_state.pending_node is not None:
+
+            current_node = get_node(
+                nodes,
+                st.session_state.current_node
+            )
+
+            active_span = span_registry[
+                st.session_state.current_span
+            ]
+
+            context_registry = build_context_registry(
+                main,
+                active_span
+            )
+
+            update_result = apply_context_updates(
+                st.session_state.game_state,
+                current_node,
+                context_registry,
+                proposed_updates
+            )
+
+            st.session_state.last_context_updates = (
+                update_result
+            )
+
+            if update_result["rejected"]:
+
+                st.session_state.pending_node = None
+
+                st.session_state.transition_error = (
+                    "Transition cancelled because "
+                    "context updates were rejected."
+                )
+
+        else:
+
+            st.session_state.last_context_updates = {
+                "applied": {},
+                "rejected": {
+                    key: "No valid accompanying transition."
+                    for key in proposed_updates
+                }
+            }
+
+    # ----------------------------
+    # Save generated dialogue
+    # ----------------------------
+
+    for message in parsed_response["dialogue"]:
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "speaker": message["speaker"],
+            "content": message["content"]
+        })
+
+    # ----------------------------
+    # Execute validated transition
+    # ----------------------------
+
+    execute_pending_transition()
+
+def process_player_turn(player_input=None):
+    """Process a player response or simulated silence."""
+
+    # ----------------------------
+    # Reset turn debug information
+    # ----------------------------
+
+    st.session_state.last_transition = None
+    st.session_state.pending_node = None
+    st.session_state.transition_error = None
+
+    st.session_state.last_context_updates = {
+        "applied": {},
+        "rejected": {}
+    }
+
+    st.session_state.last_execution_log = []
+
+    st.session_state.last_system_prompt = ""
+    st.session_state.last_raw_response = ""
+    st.session_state.last_parsed_response = {}
+
+    st.session_state.last_automatic_prompt = ""
+    st.session_state.last_automatic_response = ""
+    st.session_state.last_automatic_parsed_response = {}
+
+    st.session_state.last_turn_was_silence = (
+        player_input is None
+    )
+
+    # ----------------------------
+    # Record the player's response
+    # ----------------------------
+
+    if player_input is not None:
+
+        st.session_state.messages.append({
+            "role": "user",
+            "content": player_input
+        })
+
+    # ----------------------------
+    # Execute the reply hook
+    # ----------------------------
+
+    hook_result = process_reply_hook(
+        nodes,
+        st.session_state.current_node,
+        st.session_state.game_state,
+        places,
+        player_name,
+        get_last_player_message(
+            st.session_state.messages
+        )
+    )
+
+    st.session_state.last_hook_result = (
+        hook_result
+    )
+
+    st.session_state.last_execution_log.append({
+        "node": st.session_state.current_node,
+        "action": "reply_hook",
+        "result": hook_result
+    })
+
+    # ----------------------------
+    # Handle forced transitions
+    # ----------------------------
+
+    if hook_result["destination"] is not None:
+
+        st.session_state.last_transition = (
+            hook_result["transition"]
+        )
+
+        st.session_state.pending_node = (
+            hook_result["destination"]
+        )
+
+        execute_pending_transition()
+
+        return
+
+    # ----------------------------
+    # Determine whether to generate
+    # ----------------------------
+
+    if not hook_result["generate"]:
+        return
+
+    # ----------------------------
+    # Build the system prompt
+    # ----------------------------
+
+    system_prompt = build_turn_prompt(
+        nodes,
+        st.session_state.current_node,
+        episode_prompt,
+        character_prompts,
+        st.session_state.game_state,
+        places,
+        player_name,
+        additional_instructions=(
+            hook_result["instructions"]
+        )
+    )
+
+    st.session_state.last_system_prompt = (
+        system_prompt
+    )
+
+    # ----------------------------
+    # Prepare model messages
+    # ----------------------------
+
+    groq_messages = build_model_messages(
+        system_prompt,
+        st.session_state.messages
+    )
+
+    if player_input is None:
+
+        groq_messages.append({
+            "role": "user",
+            "content": (
+                "[ENGINE EVENT: The child has not "
+                "responded. Follow the current turn "
+                "guidance. Do not invent a player "
+                "response or acknowledge this event.]"
+            )
+        })
+
+    # ----------------------------
+    # Generate and process dialogue
+    # ----------------------------
+
+    response = get_llm_response(
+        groq_messages
+    )
+
+    process_model_response(response)
+
+if st.sidebar.button(
+    "Set Beach Turns to 15",
+    disabled=(
+        st.session_state.get("runner_status")
+        != "waiting_for_input"
+    )
+):
+
+    if "beach_turns" in st.session_state.game_state:
+
+        st.session_state.game_state["beach_turns"] = 15
+
 
 # --------------------------------
 # Engine Debug
@@ -171,10 +566,19 @@ with st.expander("Engine Debug"):
     st.write(list(nodes.keys()))
 
     st.write("Current Node Definition:")
-    st.json(get_node(
-        nodes,
-        st.session_state.current_node
-    ))
+
+    if st.session_state.current_node == "exit":
+
+        st.write("Episode completed.")
+
+    else:
+
+        st.json(
+            get_node(
+                nodes,
+                st.session_state.current_node
+            )
+        )
 
     st.write("Raw YAML Context:")
     st.json(main.get("context", {}))
@@ -255,6 +659,118 @@ with st.expander("Engine Debug"):
         )
     )
 
+    st.write(
+        "Runner Status:",
+        st.session_state.get(
+            "runner_status",
+            "waiting_for_input"
+        )
+    )
+
+    st.write("Last Execution Log:")
+
+    st.json(
+        st.session_state.get(
+            "last_execution_log",
+            []
+        )
+    )
+
+    st.write("Last Automatic Turn Prompt:")
+
+    st.code(
+        st.session_state.get(
+            "last_automatic_prompt",
+            "No automatic turn generated yet."
+        ),
+        language="text"
+    )
+
+    st.write("Last Automatic Turn Response:")
+
+    st.code(
+        st.session_state.get(
+            "last_automatic_response",
+            "No automatic turn generated yet."
+        ),
+        language="text"
+    )
+
+    st.write("Last Parsed Automatic Response:")
+
+    st.json(
+        st.session_state.get(
+            "last_automatic_parsed_response",
+            {}
+        )
+    )
+
+    st.write("Last Reply Hook Result:")
+
+    st.json(
+        st.session_state.get(
+            "last_hook_result",
+            {}
+        )
+    )
+
+    st.write("Last Turn Was Silence:")
+
+    st.write(
+        st.session_state.get(
+            "last_turn_was_silence",
+            False
+        )
+    )
+
+    st.write("Adaptive Gameplay Counters:")
+
+    game_state = st.session_state.game_state
+
+    counter_columns = st.columns(3)
+
+    counter_columns[0].metric(
+        "Beach Turns",
+        game_state.get("beach_turns", 0)
+    )
+
+    counter_columns[1].metric(
+        "No Progress",
+        game_state.get("no_progress", 0)
+    )
+
+    counter_columns[2].metric(
+        "Silences",
+        game_state.get("silences", 0)
+    )
+
+    st.write("Additional Turn Instructions:")
+
+    hook_result = st.session_state.get(
+        "last_hook_result",
+        {}
+    )
+
+    instructions = hook_result.get(
+        "instructions",
+        []
+    )
+
+    if instructions:
+
+        for instruction in instructions:
+
+            st.code(
+                instruction,
+                language="text"
+            )
+
+    else:
+
+        st.caption(
+            "No additional instructions this turn."
+        )
+
 # --------------------------------
 # Display conversation
 # --------------------------------
@@ -273,211 +789,89 @@ for message in st.session_state.messages:
 # Handle player input
 # --------------------------------
 
-player_input = st.chat_input("What would you like to do?")
+runner_status = st.session_state.get(
+    "runner_status",
+    "waiting_for_input"
+)
+
+if runner_status == "completed":
+
+    st.success("Adventure completed!")
+
+elif runner_status == "automatic_turn":
+
+    st.warning(
+        "An automatic turn is awaiting completion."
+    )
+
+    if st.button("Retry Automatic Turn"):
+
+        try:
+
+            with st.spinner("Generating dialogue..."):
+
+                process_automatic_turns()
+
+            st.rerun()
+
+        except Exception as error:
+
+            st.error(
+                f"Automatic turn error: {error}"
+            )
+
+simulate_silence = st.sidebar.button(
+    "Simulate Silence",
+    disabled=(
+        runner_status != "waiting_for_input"
+    ),
+    help=(
+        "Simulate the child not responding "
+        "to the current question."
+    )
+)
+
+player_input = st.chat_input(
+    "What would you like to do?",
+    disabled=runner_status in (
+        "completed",
+        "automatic_turn"
+    )
+)
 
 if player_input:
-
-    # Display and save the player's message.
-    st.session_state.messages.append({
-        "role": "user",
-        "content": player_input
-    })
 
     with st.chat_message("user"):
         st.write(player_input)
 
-    # Build the current expression context.
-    expression_context = build_expression_context(
-        st.session_state.game_state,
-        places,
-        player_name
-    )
-
-    # Execute the currently active prompt node.
-    result = execute_node(
-        nodes,
-        st.session_state.current_node,
-        player_name,
-        expression_context
-    )
-
-    # Retrieve the resolved node prompt.
-    node_prompt = result["prompt"] or ""
-
-    # Resolve the episode-wide instructions.
-    resolved_episode_prompt = resolve_expressions(
-        episode_prompt,
-        expression_context
-    )
-
-    # Resolve character instructions.
-    resolved_character_prompts = {
-        character_id: resolve_expressions(
-            prompt,
-            expression_context
-        )
-        for character_id, prompt in character_prompts.items()
-    }
-
-    # Construct the system prompt.
-    system_prompt = build_system_prompt(
-        resolved_episode_prompt,
-        resolved_character_prompts,
-        node_prompt,
-        st.session_state.game_state,
-        places
-    )
-
-    # Save the prompt for debugging.
-    st.session_state.last_system_prompt = system_prompt
-
-    # Prepare conversation history for Groq.
-    groq_messages = [
-        {
-            "role": "system",
-            "content": system_prompt
-        }
-    ]
-
-    for message in st.session_state.messages:
-
-        if message["role"] == "assistant":
-            content = (
-                f"<character name=\"{message.get('speaker', 'narrator')}\"/> "
-                f"{message['content']}"
-            )
-        else:
-            content = message["content"]
-
-        groq_messages.append({
-            "role": message["role"],
-            "content": content
-        })
-
-    # Generate the characters' responses.
     with st.spinner("Thinking..."):
 
         try:
-            response = get_llm_response(groq_messages)
 
-            # Save the original response for debugging.
-            st.session_state.last_raw_response = response
-
-            # Parse dialogue and engine control tags.
-            parsed_response = parse_model_response(
-                response,
-                player_name=player_name
+            process_player_turn(
+                player_input
             )
 
-            st.session_state.last_parsed_response = (
-                parsed_response
-            )
-
-            # Reset transition debug information.
-            st.session_state.last_transition = None
-            st.session_state.pending_node = None
-            st.session_state.transition_error = None
-
-            st.session_state.last_context_updates = {
-                "applied": {},
-                "rejected": {}
-            }
-
-            transitions = parsed_response["transitions"]
-
-            # Validate the requested transition.
-            if len(transitions) == 1:
-
-                outcome = transitions[0]
-
-                st.session_state.last_transition = outcome
-
-                try:
-
-                    destination = resolve_transition(
-                        nodes,
-                        st.session_state.current_node,
-                        outcome
-                    )
-
-                    st.session_state.pending_node = destination
-
-                except ValueError as error:
-
-                    st.session_state.transition_error = str(error)
-
-            elif len(transitions) > 1:
-
-                st.session_state.transition_error = (
-                    "Multiple transitions were generated "
-                    "in a single response."
-                )
-
-            # Retrieve proposed context updates.
-            proposed_updates = (
-                parsed_response["context_updates"]
-            )
-
-            # Apply context updates.
-            if proposed_updates:
-
-                if st.session_state.pending_node is not None:
-
-                    current_node = get_node(
-                        nodes,
-                        st.session_state.current_node
-                    )
-
-                    active_span = span_registry[
-                        st.session_state.current_span
-                    ]
-
-                    context_registry = build_context_registry(
-                        main,
-                        active_span
-                    )
-
-                    update_result = apply_context_updates(
-                        st.session_state.game_state,
-                        current_node,
-                        context_registry,
-                        proposed_updates
-                    )
-
-                    st.session_state.last_context_updates = (
-                        update_result
-                    )
-
-                    if update_result["rejected"]:
-
-                        st.session_state.pending_node = None
-
-                        st.session_state.transition_error = (
-                            "Transition cancelled because "
-                            "context updates were rejected."
-                        )
-
-                else:
-
-                    st.session_state.last_context_updates = {
-                        "applied": {},
-                        "rejected": {
-                            key: "No valid accompanying transition."
-                            for key in proposed_updates
-                        }
-                    }
-
-            # Save each character's dialogue.
-            for message in parsed_response["dialogue"]:
-
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "speaker": message["speaker"],
-                    "content": message["content"]
-                })
-
-            # Refresh the conversation and debug panel.
             st.rerun()
 
         except Exception as error:
-            st.error(f"Response processing error: {error}")
+
+            st.error(
+                f"Response processing error: {error}"
+            )
+
+elif simulate_silence:
+
+    with st.spinner("Waiting for a response..."):
+
+        try:
+
+            process_player_turn()
+
+            st.rerun()
+
+        except Exception as error:
+
+            st.error(
+                f"Silence processing error: {error}"
+            )
