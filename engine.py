@@ -57,3 +57,28 @@ def parse_archie_say(say_text, player_name="detective"):
             })
 
     return messages
+
+
+def clean_dialogue(text):
+    """Remove emotion tags from generated dialogue."""
+
+    return re.sub(r"\[[^\]]+\]", "", text).strip()
+
+def build_node_registry(spans):
+    """Create a lookup dictionary containing all episode nodes."""
+
+    registry = {}
+
+    for filename, span in spans.items():
+        for node in span.get("nodes", []):
+            node_id = node.get("id")
+
+            if not node_id:
+                continue
+
+            if node_id in registry:
+                raise ValueError(f"Duplicate node ID: {node_id}")
+
+            registry[node_id] = node
+
+    return registry

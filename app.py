@@ -3,8 +3,13 @@ import json
 from dotenv import load_dotenv
 
 from episode_loader import load_episode
-from engine import parse_archie_say
 from llm_client import get_llm_response
+from game_actions import create_initial_game_state
+from engine import (
+    parse_archie_say,
+    clean_dialogue,
+    build_node_registry
+)
 
 
 # Load environment variables from .env
@@ -34,6 +39,7 @@ try:
     characters = main.get("characters", [])
     spans = episode["spans"]
     places = episode["places"]
+    nodes = build_node_registry(spans)
 
     # Set the player's name
     player_name = "Anthony"
@@ -64,38 +70,32 @@ character_prompts = {
 
 narrator_prompt = character_prompts.get("narrator", "")
 
-opening_span = spans.get("01_opening.yaml")
-
-if opening_span is None:
-    opening_span = spans.get("01_opening.yml")
-
-if opening_span is None:
-    st.error("Couldn't find 01_opening.yaml or 01_opening.yml.")
-    st.stop()
-
-opening_node = next(
-    (
-        node for node in opening_span.get("nodes", [])
-        if node.get("id") == "opening"
-    ),
-    None
-)
+opening_node = nodes.get("opening")
 
 if opening_node is None:
     st.error("Couldn't find the opening node.")
     st.stop()
 
+if st.sidebar.button("Restart Adventure"):
+    st.session_state.clear()
+    st.rerun()
 
 # --------------------------------
 # Initialize conversation
 # --------------------------------
 
-if "messages" not in st.session_state:
+if "game_state" not in st.session_state:
+    st.session_state.game_state = create_initial_game_state(main)
 
+if "current_node" not in st.session_state:
+    st.session_state.current_node = "opening"
+
+if "messages" not in st.session_state:
     st.session_state.messages = []
 
     opening_dialogue = parse_archie_say(
-        opening_node.get("say", "")
+        opening_node.get("say", ""),
+        player_name=player_name
     )
 
     for message in opening_dialogue:
@@ -104,6 +104,19 @@ if "messages" not in st.session_state:
             "speaker": message["speaker"],
             "content": message["content"]
         })
+
+
+with st.expander("Engine Debug"):
+    st.write("Current Node:", st.session_state.current_node)
+
+    st.write("Game State:")
+    st.json(st.session_state.game_state)
+
+    st.write("Available Nodes:")
+    st.write(list(nodes.keys()))
+
+    st.write("Raw YAML Context:")
+    st.json(main.get("context", {}))
 
 
 # --------------------------------
@@ -211,6 +224,8 @@ if player_input:
 
             try:
                 response = get_llm_response(groq_messages)
+
+                response = clean_dialogue(response)
 
                 st.caption("Narrator")
                 st.write(response)
