@@ -7,7 +7,9 @@ from episode_loader import load_episode
 from llm_client import get_llm_response
 from game_actions import (
     create_initial_game_state,
-    initialize_span_context
+    initialize_span_context,
+    build_context_registry,
+    apply_context_updates
 )
 from engine import (
     build_node_registry,
@@ -241,6 +243,18 @@ with st.expander("Engine Debug"):
 
         st.warning(transition_error)
 
+    st.write("Last Context Updates:")
+
+    st.json(
+        st.session_state.get(
+            "last_context_updates",
+            {
+                "applied": {},
+                "rejected": {}
+            }
+        )
+    )
+
 # --------------------------------
 # Display conversation
 # --------------------------------
@@ -355,28 +369,23 @@ if player_input:
                 player_name=player_name
             )
 
-            # Save the parsed response for debugging.
             st.session_state.last_parsed_response = (
                 parsed_response
             )
-
-            # Save each character's dialogue.
-            for message in parsed_response["dialogue"]:
-
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "speaker": message["speaker"],
-                    "content": message["content"]
-                })
 
             # Reset transition debug information.
             st.session_state.last_transition = None
             st.session_state.pending_node = None
             st.session_state.transition_error = None
 
+            st.session_state.last_context_updates = {
+                "applied": {},
+                "rejected": {}
+            }
+
             transitions = parsed_response["transitions"]
 
-            # Process the requested transition.
+            # Validate the requested transition.
             if len(transitions) == 1:
 
                 outcome = transitions[0]
@@ -404,8 +413,71 @@ if player_input:
                     "in a single response."
                 )
 
+            # Retrieve proposed context updates.
+            proposed_updates = (
+                parsed_response["context_updates"]
+            )
+
+            # Apply context updates.
+            if proposed_updates:
+
+                if st.session_state.pending_node is not None:
+
+                    current_node = get_node(
+                        nodes,
+                        st.session_state.current_node
+                    )
+
+                    active_span = span_registry[
+                        st.session_state.current_span
+                    ]
+
+                    context_registry = build_context_registry(
+                        main,
+                        active_span
+                    )
+
+                    update_result = apply_context_updates(
+                        st.session_state.game_state,
+                        current_node,
+                        context_registry,
+                        proposed_updates
+                    )
+
+                    st.session_state.last_context_updates = (
+                        update_result
+                    )
+
+                    if update_result["rejected"]:
+
+                        st.session_state.pending_node = None
+
+                        st.session_state.transition_error = (
+                            "Transition cancelled because "
+                            "context updates were rejected."
+                        )
+
+                else:
+
+                    st.session_state.last_context_updates = {
+                        "applied": {},
+                        "rejected": {
+                            key: "No valid accompanying transition."
+                            for key in proposed_updates
+                        }
+                    }
+
+            # Save each character's dialogue.
+            for message in parsed_response["dialogue"]:
+
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "speaker": message["speaker"],
+                    "content": message["content"]
+                })
+
             # Refresh the conversation and debug panel.
             st.rerun()
 
         except Exception as error:
-            st.error(f"Groq encountered an error: {error}")
+            st.error(f"Response processing error: {error}")
