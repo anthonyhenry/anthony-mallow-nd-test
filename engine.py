@@ -1,6 +1,5 @@
-
 import re
-
+import json
 
 def parse_archie_say(say_text, player_name="detective"):
     """
@@ -82,3 +81,179 @@ def build_node_registry(spans):
             registry[node_id] = node
 
     return registry
+
+def get_node(nodes, node_id):
+    """Retrieve a node from the episode's node registry."""
+
+    if node_id not in nodes:
+        raise ValueError(f"Node not found: {node_id}")
+
+    return nodes[node_id]
+
+def execute_say_node(node, player_name):
+    """Execute a node containing scripted dialogue."""
+
+    say_text = node.get("say", "")
+
+    dialogue = parse_archie_say(
+        say_text,
+        player_name=player_name
+    )
+
+    messages = []
+
+    for message in dialogue:
+        messages.append({
+            "role": "assistant",
+            "speaker": message["speaker"],
+            "content": message["content"]
+        })
+
+    return messages
+
+def execute_node(nodes, node_id, player_name):
+    """Execute a node according to its contents."""
+
+    node = get_node(nodes, node_id)
+
+    result = {
+        "node_id": node_id,
+        "messages": [],
+        "prompt": None,
+        "next": node.get("next"),
+        "transitions": node.get("transitions", {})
+    }
+
+    if "say" in node:
+        result["messages"] = execute_say_node(
+            node,
+            player_name
+        )
+
+    if "prompt" in node:
+        result["prompt"] = node["prompt"]
+
+    return result
+
+def build_span_registry(main, spans):
+    """Build an ordered registry of the episode's included spans."""
+
+    registry = {}
+
+    for entry in main.get("nodes", []):
+
+        span_id = entry.get("id")
+        include_path = entry.get("include")
+
+        if not span_id or not include_path:
+            continue
+
+        filename = include_path.split("/")[-1]
+
+        if filename not in spans:
+            raise ValueError(f"Span file not found: {filename}")
+
+        span = spans[filename]
+
+        node_ids = [
+            node["id"]
+            for node in span.get("nodes", [])
+        ]
+
+        if not node_ids:
+            raise ValueError(f"Span has no nodes: {span_id}")
+
+        registry[span_id] = {
+            "filename": filename,
+            "nodes": node_ids,
+            "entry_node": node_ids[0],
+            "context": span.get("context", {})
+        }
+
+    return registry
+
+def get_next_span(span_registry, current_span):
+    """Return the next span in the episode's sequence."""
+
+    span_ids = list(span_registry.keys())
+
+    if current_span not in span_ids:
+        raise ValueError(f"Unknown span: {current_span}")
+
+    current_index = span_ids.index(current_span)
+
+    next_index = current_index + 1
+
+    if next_index >= len(span_ids):
+        return None
+
+    return span_ids[next_index]
+
+def build_system_prompt(
+    episode_prompt,
+    character_prompts,
+    node_prompt,
+    game_state,
+    places
+):
+    """Build the system prompt for the currently active node."""
+
+    character_instructions = []
+
+    for character_id, prompt in character_prompts.items():
+
+        character_instructions.append(
+            f"CHARACTER: {character_id}\n{prompt}"
+        )
+
+    character_text = "\n\n".join(character_instructions)
+
+    system_prompt = f"""
+EPISODE-WIDE INSTRUCTIONS
+
+{episode_prompt}
+
+
+CHARACTER INSTRUCTIONS
+
+{character_text}
+
+
+CURRENT NODE INSTRUCTIONS
+
+{node_prompt}
+
+
+CURRENT GAME STATE
+
+{json.dumps(game_state, indent=2, ensure_ascii=False)}
+
+
+PLACE SHEET
+
+{json.dumps(places, indent=2, ensure_ascii=False)}
+
+
+LOCAL ENGINE INSTRUCTIONS
+
+- Follow the episode and current node instructions.
+- Use the provided character definitions.
+- Use the place sheet as the authoritative source of world facts.
+- Treat the current game state as authoritative.
+- Follow the current node's rules for proposing actions
+  and requesting state changes through control tags.
+- When the child directly addresses a character, that
+  character should respond in their own voice, provided
+  they are available in the current situation.
+- Always identify the speaking character using
+  <character name="character_id"/> before their dialogue.
+- Use only character IDs defined in the episode.
+- Never substitute plain speaker labels such as
+  "Narrator:" or "Yanis:" for character tags.
+- Generate only the current turn.
+- Never simulate the child's next response.
+- Stay in the fiction.
+- Do not use Markdown or explanations outside the story.
+"""
+
+    return system_prompt

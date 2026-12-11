@@ -1,14 +1,22 @@
 import streamlit as st
 import json
+import re
 from dotenv import load_dotenv
 
 from episode_loader import load_episode
 from llm_client import get_llm_response
-from game_actions import create_initial_game_state
+from game_actions import (
+    create_initial_game_state,
+    initialize_span_context
+)
 from engine import (
-    parse_archie_say,
-    clean_dialogue,
-    build_node_registry
+    build_node_registry,
+    get_node,
+    execute_node,
+    build_span_registry,
+    get_next_span,
+    build_system_prompt,
+    parse_archie_say
 )
 
 
@@ -40,6 +48,7 @@ try:
     spans = episode["spans"]
     places = episode["places"]
     nodes = build_node_registry(spans)
+    span_registry = build_span_registry(main, spans)
 
     # Set the player's name
     player_name = "Anthony"
@@ -68,12 +77,11 @@ character_prompts = {
     if isinstance(character, dict) and "id" in character
 }
 
-narrator_prompt = character_prompts.get("narrator", "")
+try:
+    opening_node = get_node(nodes, "opening")
 
-opening_node = nodes.get("opening")
-
-if opening_node is None:
-    st.error("Couldn't find the opening node.")
+except ValueError as error:
+    st.error(str(error))
     st.stop()
 
 if st.sidebar.button("Restart Adventure"):
@@ -87,36 +95,100 @@ if st.sidebar.button("Restart Adventure"):
 if "game_state" not in st.session_state:
     st.session_state.game_state = create_initial_game_state(main)
 
+if "current_span" not in st.session_state:
+    st.session_state.current_span = next(iter(span_registry))
+
+    initialize_span_context(
+        st.session_state.game_state,
+        span_registry[st.session_state.current_span]
+    )
+
 if "current_node" not in st.session_state:
-    st.session_state.current_node = "opening"
+    st.session_state.current_node = span_registry[
+        st.session_state.current_span
+    ]["entry_node"]
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-    opening_dialogue = parse_archie_say(
-        opening_node.get("say", ""),
-        player_name=player_name
+    result = execute_node(
+        nodes,
+        st.session_state.current_node,
+        player_name
     )
 
-    for message in opening_dialogue:
-        st.session_state.messages.append({
-            "role": "assistant",
-            "speaker": message["speaker"],
-            "content": message["content"]
-        })
+    st.session_state.messages.extend(
+        result["messages"]
+    )
 
+    # Exit the current span if instructed.
+    if result["next"] == "exit":
+
+        next_span = get_next_span(
+            span_registry,
+            st.session_state.current_span
+        )
+
+        if next_span is not None:
+
+            st.session_state.current_span = next_span
+
+            initialize_span_context(
+                st.session_state.game_state,
+                span_registry[next_span]
+            )
+
+            st.session_state.current_node = span_registry[
+                next_span
+            ]["entry_node"]
+
+# --------------------------------
+# Engine Debug
+# --------------------------------
 
 with st.expander("Engine Debug"):
+
+    st.write("Current Span:", st.session_state.current_span)
+
     st.write("Current Node:", st.session_state.current_node)
 
     st.write("Game State:")
     st.json(st.session_state.game_state)
 
+    st.write("Available Spans:")
+    st.write(list(span_registry.keys()))
+
     st.write("Available Nodes:")
     st.write(list(nodes.keys()))
 
+    st.write("Current Node Definition:")
+    st.json(get_node(
+        nodes,
+        st.session_state.current_node
+    ))
+
     st.write("Raw YAML Context:")
     st.json(main.get("context", {}))
+
+    st.write("Last System Prompt:")
+
+    st.code(
+        st.session_state.get(
+            "last_system_prompt",
+            "No prompt generated yet."
+        ),
+        language="text"
+    )
+
+    st.write("Last Raw Model Response:")
+
+    st.code(
+        st.session_state.get(
+            "last_raw_response",
+            "No response generated yet."
+        ),
+        language="text"
+    )
 
 
 # --------------------------------
@@ -150,50 +222,32 @@ if player_input:
     with st.chat_message("user"):
         st.write(player_input)
 
-    # Construct the system prompt.    
-    system_prompt = f"""
-    EPISODE-WIDE INSTRUCTIONS
+    # Retrieve the currently active node.
+    current_node = get_node(
+        nodes,
+        st.session_state.current_node
+    )
 
-    {episode_prompt}
+    # Retrieve the node's instructions.
+    node_prompt = current_node.get("prompt", "")
 
+    # Replace the player's name.
+    node_prompt = node_prompt.replace(
+        "${player_name}",
+        player_name
+    )
 
-    CURRENT SPEAKING CHARACTER
+    # Construct the system prompt.
+    system_prompt = build_system_prompt(
+        episode_prompt,
+        character_prompts,
+        node_prompt,
+        st.session_state.game_state,
+        places
+    )
 
-    You are currently playing the narrator.
-
-    Follow these character-specific instructions:
-    {narrator_prompt}
-
-
-    PLACE SHEET
-
-    The following JSON contains the authoritative facts about the episode's locations, characters, clues, and available activities.
-
-    Only use information contained in this place sheet. Do not invent additional story facts.
-
-    {json.dumps(places, indent=2, ensure_ascii=False)}
-
-
-    ADDITIONAL INTERACTION RULES
-
-    - Ask no more than ONE question in each response.
-    - Ask only simple, direct questions.
-    - Never ask rhetorical questions.
-    - Keep responses short, ideally one to three sentences.
-    - Do not use Markdown, lists, or explanations outside the fiction.
-    - Do not invent locations, characters, clues, or story facts.
-    - Do not decide where the child goes next.
-    - Let the child make decisions and solve problems.
-
-
-    CURRENT SITUATION
-
-    The child has just heard the opening scene at Cocobanana Beach.
-    They have decided to investigate the missing shells.
-
-    Respond naturally to the child's latest message.
-    """
-
+    # Save the prompt for debugging.
+    st.session_state.last_system_prompt = system_prompt
 
     # Prepare conversation history for Groq.
     groq_messages = [
@@ -207,7 +261,7 @@ if player_input:
 
         if message["role"] == "assistant":
             content = (
-                f"{message.get('speaker', 'Narrator')}: "
+                f"<character name=\"{message.get('speaker', 'narrator')}\"/> "
                 f"{message['content']}"
             )
         else:
@@ -218,23 +272,47 @@ if player_input:
             "content": content
         })
 
-    # Generate the narrator's response.
-    with st.chat_message("assistant"):
-        with st.spinner("Thinking..."):
+    # Generate the characters' responses.
+    with st.spinner("Thinking..."):
 
-            try:
-                response = get_llm_response(groq_messages)
+        try:
+            response = get_llm_response(groq_messages)
 
-                response = clean_dialogue(response)
+            # Save the original response for debugging.
+            st.session_state.last_raw_response = response
 
-                st.caption("Narrator")
-                st.write(response)
+            # Temporarily remove engine control tags.
+            dialogue_response = response
+
+            dialogue_response = re.sub(
+                r"<transition\b[^>]*/>",
+                "",
+                dialogue_response
+            )
+
+            dialogue_response = re.sub(
+                r"<context\b[^>]*/>",
+                "",
+                dialogue_response
+            )
+
+            # Parse the generated dialogue.
+            dialogue = parse_archie_say(
+                dialogue_response,
+                player_name=player_name
+            )
+
+            # Save each character's dialogue.
+            for message in dialogue:
 
                 st.session_state.messages.append({
                     "role": "assistant",
-                    "speaker": "narrator",
-                    "content": response
+                    "speaker": message["speaker"],
+                    "content": message["content"]
                 })
 
-            except Exception as error:
-                st.error(f"Groq encountered an error: {error}")
+            # Refresh the conversation and debug panel.
+            st.rerun()
+
+        except Exception as error:
+            st.error(f"Groq encountered an error: {error}")
