@@ -1,5 +1,6 @@
 import re
 import json
+from context_resolver import resolve_expressions
 
 def parse_archie_say(say_text, player_name="detective"):
     """
@@ -90,10 +91,16 @@ def get_node(nodes, node_id):
 
     return nodes[node_id]
 
-def execute_say_node(node, player_name):
+def execute_say_node(node, player_name, context):
     """Execute a node containing scripted dialogue."""
 
     say_text = node.get("say", "")
+
+    # Resolve dynamic context expressions.
+    say_text = resolve_expressions(
+        say_text,
+        context
+    )
 
     dialogue = parse_archie_say(
         say_text,
@@ -103,6 +110,7 @@ def execute_say_node(node, player_name):
     messages = []
 
     for message in dialogue:
+
         messages.append({
             "role": "assistant",
             "speaker": message["speaker"],
@@ -111,7 +119,7 @@ def execute_say_node(node, player_name):
 
     return messages
 
-def execute_node(nodes, node_id, player_name):
+def execute_node(nodes, node_id, player_name, context):
     """Execute a node according to its contents."""
 
     node = get_node(nodes, node_id)
@@ -125,13 +133,19 @@ def execute_node(nodes, node_id, player_name):
     }
 
     if "say" in node:
+
         result["messages"] = execute_say_node(
             node,
-            player_name
+            player_name,
+            context
         )
 
     if "prompt" in node:
-        result["prompt"] = node["prompt"]
+
+        result["prompt"] = resolve_expressions(
+            node["prompt"],
+            context
+        )
 
     return result
 
@@ -257,3 +271,79 @@ LOCAL ENGINE INSTRUCTIONS
 """
 
     return system_prompt
+
+def parse_model_response(response, player_name="detective"):
+    """Extract dialogue and control tags from a model response."""
+
+    # Extract transition outcomes.
+    transitions = re.findall(
+        r"""<transition\s+outcome=["']([^"']+)["']\s*/>""",
+        response
+    )
+
+    # Extract context updates.
+    context_matches = re.findall(
+        r"""<context\s+key=["']([^"']+)["']\s+value=["']([^"']*)["']\s*/>""",
+        response
+    )
+
+    context_updates = {}
+
+    for key, value in context_matches:
+        context_updates[key] = value
+
+    # Remove engine control tags from the dialogue.
+    dialogue_text = re.sub(
+        r"<transition\b[^>]*/>",
+        "",
+        response
+    )
+
+    dialogue_text = re.sub(
+        r"<context\b[^>]*/>",
+        "",
+        dialogue_text
+    )
+
+    # Parse the remaining character dialogue.
+    dialogue = parse_archie_say(
+        dialogue_text,
+        player_name=player_name
+    )
+
+    return {
+        "dialogue": dialogue,
+        "transitions": transitions,
+        "context_updates": context_updates
+    }
+
+def resolve_transition(nodes, current_node_id, outcome):
+    """Resolve a model-generated outcome into a valid node ID."""
+
+    current_node = get_node(
+        nodes,
+        current_node_id
+    )
+
+    transitions = current_node.get("transitions", {})
+
+    # These outcomes are reserved for engine logic.
+    if outcome in ("RESCUE", "PLACE"):
+        raise ValueError(
+            f"Outcome '{outcome}' is reserved for the engine."
+        )
+
+    # Check whether the outcome is defined.
+    if outcome not in transitions:
+        raise ValueError(
+            f"Invalid transition '{outcome}' "
+            f"for node '{current_node_id}'."
+        )
+
+    # Retrieve the destination node.
+    destination = transitions[outcome]
+
+    # Verify that the destination exists.
+    get_node(nodes, destination)
+
+    return destination

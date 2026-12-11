@@ -16,7 +16,12 @@ from engine import (
     build_span_registry,
     get_next_span,
     build_system_prompt,
-    parse_archie_say
+    parse_model_response,
+    resolve_transition
+)
+from context_resolver import (
+    build_expression_context,
+    resolve_expressions
 )
 
 
@@ -53,14 +58,8 @@ try:
     # Set the player's name
     player_name = "Anthony"
 
-    # Retrieve the episode-wide instructions
+    # Retrieve the episode-wide instructions.
     episode_prompt = main.get("prompt", "")
-
-    # Replace the player name placeholder
-    episode_prompt = episode_prompt.replace(
-        "${player_name}",
-        player_name
-    )
 
 except Exception as error:
     st.error(f"Couldn't load the episode: {error}")
@@ -111,10 +110,18 @@ if "current_node" not in st.session_state:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+    # Build the current expression context.
+    expression_context = build_expression_context(
+        st.session_state.game_state,
+        places,
+        player_name
+    )
+
     result = execute_node(
         nodes,
         st.session_state.current_node,
-        player_name
+        player_name,
+        expression_context
     )
 
     st.session_state.messages.extend(
@@ -172,6 +179,23 @@ with st.expander("Engine Debug"):
 
     st.write("Last System Prompt:")
 
+    last_prompt = st.session_state.get(
+        "last_system_prompt",
+        ""
+    )
+
+    if last_prompt:
+
+        if "${" in last_prompt:
+            st.warning(
+                "Possible unresolved expressions detected."
+            )
+
+        else:
+            st.success(
+                "All context expressions resolved."
+            )
+
     st.code(
         st.session_state.get(
             "last_system_prompt",
@@ -190,6 +214,32 @@ with st.expander("Engine Debug"):
         language="text"
     )
 
+    st.write("Last Parsed Model Response:")
+
+    st.json(
+        st.session_state.get(
+            "last_parsed_response",
+            {}
+        )
+    )
+
+    st.write(
+        "Last Transition:",
+        st.session_state.get("last_transition") or "None"
+    )
+
+    st.write(
+        "Pending Node:",
+        st.session_state.get("pending_node") or "None"
+    )
+
+    transition_error = st.session_state.get(
+        "transition_error"
+    )
+
+    if transition_error:
+
+        st.warning(transition_error)
 
 # --------------------------------
 # Display conversation
@@ -222,25 +272,43 @@ if player_input:
     with st.chat_message("user"):
         st.write(player_input)
 
-    # Retrieve the currently active node.
-    current_node = get_node(
-        nodes,
-        st.session_state.current_node
-    )
-
-    # Retrieve the node's instructions.
-    node_prompt = current_node.get("prompt", "")
-
-    # Replace the player's name.
-    node_prompt = node_prompt.replace(
-        "${player_name}",
+    # Build the current expression context.
+    expression_context = build_expression_context(
+        st.session_state.game_state,
+        places,
         player_name
     )
 
+    # Execute the currently active prompt node.
+    result = execute_node(
+        nodes,
+        st.session_state.current_node,
+        player_name,
+        expression_context
+    )
+
+    # Retrieve the resolved node prompt.
+    node_prompt = result["prompt"] or ""
+
+    # Resolve the episode-wide instructions.
+    resolved_episode_prompt = resolve_expressions(
+        episode_prompt,
+        expression_context
+    )
+
+    # Resolve character instructions.
+    resolved_character_prompts = {
+        character_id: resolve_expressions(
+            prompt,
+            expression_context
+        )
+        for character_id, prompt in character_prompts.items()
+    }
+
     # Construct the system prompt.
     system_prompt = build_system_prompt(
-        episode_prompt,
-        character_prompts,
+        resolved_episode_prompt,
+        resolved_character_prompts,
         node_prompt,
         st.session_state.game_state,
         places
@@ -281,35 +349,60 @@ if player_input:
             # Save the original response for debugging.
             st.session_state.last_raw_response = response
 
-            # Temporarily remove engine control tags.
-            dialogue_response = response
-
-            dialogue_response = re.sub(
-                r"<transition\b[^>]*/>",
-                "",
-                dialogue_response
-            )
-
-            dialogue_response = re.sub(
-                r"<context\b[^>]*/>",
-                "",
-                dialogue_response
-            )
-
-            # Parse the generated dialogue.
-            dialogue = parse_archie_say(
-                dialogue_response,
+            # Parse dialogue and engine control tags.
+            parsed_response = parse_model_response(
+                response,
                 player_name=player_name
             )
 
+            # Save the parsed response for debugging.
+            st.session_state.last_parsed_response = (
+                parsed_response
+            )
+
             # Save each character's dialogue.
-            for message in dialogue:
+            for message in parsed_response["dialogue"]:
 
                 st.session_state.messages.append({
                     "role": "assistant",
                     "speaker": message["speaker"],
                     "content": message["content"]
                 })
+
+            # Reset transition debug information.
+            st.session_state.last_transition = None
+            st.session_state.pending_node = None
+            st.session_state.transition_error = None
+
+            transitions = parsed_response["transitions"]
+
+            # Process the requested transition.
+            if len(transitions) == 1:
+
+                outcome = transitions[0]
+
+                st.session_state.last_transition = outcome
+
+                try:
+
+                    destination = resolve_transition(
+                        nodes,
+                        st.session_state.current_node,
+                        outcome
+                    )
+
+                    st.session_state.pending_node = destination
+
+                except ValueError as error:
+
+                    st.session_state.transition_error = str(error)
+
+            elif len(transitions) > 1:
+
+                st.session_state.transition_error = (
+                    "Multiple transitions were generated "
+                    "in a single response."
+                )
 
             # Refresh the conversation and debug panel.
             st.rerun()
