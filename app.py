@@ -1,80 +1,225 @@
-
 import streamlit as st
+import json
+from dotenv import load_dotenv
+
 from episode_loader import load_episode
+from engine import parse_archie_say
+from llm_client import get_llm_response
 
 
-st.set_page_config(page_title="Agatha Kiwi - Local Test", layout="wide")
+# Load environment variables from .env
+load_dotenv()
 
-st.title("Agatha Kiwi - Local Test")
-st.write("Episode file loader test")
+st.set_page_config(
+    page_title="Agatha Kiwi - Local Test",
+    page_icon="🥝"
+)
+
+st.title("🥝 Agatha Kiwi")
+st.caption("Local Archie-inspired prototype")
+
+
+# --------------------------------
+# Load episode
+# --------------------------------
+
+@st.cache_data
+def get_episode():
+    return load_episode()
 
 
 try:
-    episode = load_episode()
-
+    episode = get_episode()
     main = episode["main"]
-    places = episode["places"]
-    spans = episode["spans"]
-
-    st.success("Episode files loaded successfully!")
-
-    # Show basic episode information
-    st.header("Episode")
-    st.write("Name:", main.get("name", "Not specified"))
-    st.write("Slug:", main.get("slug", "Not specified"))
-
-    # Show characters
-    st.header("Characters")
-
     characters = main.get("characters", [])
+    spans = episode["spans"]
+    places = episode["places"]
 
-    for character in characters:
-        if isinstance(character, dict):
-            character_id = character.get("id", "Unknown")
-            st.write(f"**{character_id}**")
+    # Set the player's name
+    player_name = "Anthony"
 
-            # Show a shortened version of the character prompt
-            prompt = character.get("prompt", "")
-            st.caption(prompt[:200] + "..." if len(prompt) > 200 else prompt)
+    # Retrieve the episode-wide instructions
+    episode_prompt = main.get("prompt", "")
 
-
-    # Show locations
-    st.header("Places")
-    for place_id, place in places.items():
-        st.write(f"**{place_id}**")
-
-        if isinstance(place, dict):
-            st.write(place.get("name", "Name not specified"))
-
-    
-    # Show span files
-    st.header("Span files")
-
-    for filename, span in spans.items():
-        st.subheader(filename)
-
-        nodes = span.get("nodes", [])
-
-        if isinstance(nodes, list):
-            for node in nodes:
-                if isinstance(node, dict):
-                    node_id = node.get("id", "Unknown")
-                    st.write(f"**Node: {node_id}**")
-
-                    if "next" in node:
-                        st.caption(f"Next: {node['next']}")
-
-                    if "say" in node:
-                        st.text(node["say"][:200] + "...")
-
-                else:
-                    st.write(node)
-
-        elif isinstance(nodes, dict):
-            for node_id in nodes:
-                st.write(f"**Node: {node_id}**")
-
+    # Replace the player name placeholder
+    episode_prompt = episode_prompt.replace(
+        "${player_name}",
+        player_name
+    )
 
 except Exception as error:
-    st.error(f"Something went wrong while loading the episode: {error}")
-    st.exception(error)
+    st.error(f"Couldn't load the episode: {error}")
+    st.stop()
+
+
+# --------------------------------
+# Find characters and opening node
+# --------------------------------
+
+character_prompts = {
+    character["id"]: character.get("prompt", "")
+    for character in characters
+    if isinstance(character, dict) and "id" in character
+}
+
+narrator_prompt = character_prompts.get("narrator", "")
+
+opening_span = spans.get("01_opening.yaml")
+
+if opening_span is None:
+    opening_span = spans.get("01_opening.yml")
+
+if opening_span is None:
+    st.error("Couldn't find 01_opening.yaml or 01_opening.yml.")
+    st.stop()
+
+opening_node = next(
+    (
+        node for node in opening_span.get("nodes", [])
+        if node.get("id") == "opening"
+    ),
+    None
+)
+
+if opening_node is None:
+    st.error("Couldn't find the opening node.")
+    st.stop()
+
+
+# --------------------------------
+# Initialize conversation
+# --------------------------------
+
+if "messages" not in st.session_state:
+
+    st.session_state.messages = []
+
+    opening_dialogue = parse_archie_say(
+        opening_node.get("say", "")
+    )
+
+    for message in opening_dialogue:
+        st.session_state.messages.append({
+            "role": "assistant",
+            "speaker": message["speaker"],
+            "content": message["content"]
+        })
+
+
+# --------------------------------
+# Display conversation
+# --------------------------------
+
+for message in st.session_state.messages:
+
+    with st.chat_message(message["role"]):
+
+        if message["role"] == "assistant":
+            st.caption(message.get("speaker", "Narrator").title())
+
+        st.write(message["content"])
+
+
+# --------------------------------
+# Handle player input
+# --------------------------------
+
+player_input = st.chat_input("What would you like to do?")
+
+if player_input:
+
+    # Display and save the player's message.
+    st.session_state.messages.append({
+        "role": "user",
+        "content": player_input
+    })
+
+    with st.chat_message("user"):
+        st.write(player_input)
+
+    # Construct the system prompt.    
+    system_prompt = f"""
+    EPISODE-WIDE INSTRUCTIONS
+
+    {episode_prompt}
+
+
+    CURRENT SPEAKING CHARACTER
+
+    You are currently playing the narrator.
+
+    Follow these character-specific instructions:
+    {narrator_prompt}
+
+
+    PLACE SHEET
+
+    The following JSON contains the authoritative facts about the episode's locations, characters, clues, and available activities.
+
+    Only use information contained in this place sheet. Do not invent additional story facts.
+
+    {json.dumps(places, indent=2, ensure_ascii=False)}
+
+
+    ADDITIONAL INTERACTION RULES
+
+    - Ask no more than ONE question in each response.
+    - Ask only simple, direct questions.
+    - Never ask rhetorical questions.
+    - Keep responses short, ideally one to three sentences.
+    - Do not use Markdown, lists, or explanations outside the fiction.
+    - Do not invent locations, characters, clues, or story facts.
+    - Do not decide where the child goes next.
+    - Let the child make decisions and solve problems.
+
+
+    CURRENT SITUATION
+
+    The child has just heard the opening scene at Cocobanana Beach.
+    They have decided to investigate the missing shells.
+
+    Respond naturally to the child's latest message.
+    """
+
+
+    # Prepare conversation history for Groq.
+    groq_messages = [
+        {
+            "role": "system",
+            "content": system_prompt
+        }
+    ]
+
+    for message in st.session_state.messages:
+
+        if message["role"] == "assistant":
+            content = (
+                f"{message.get('speaker', 'Narrator')}: "
+                f"{message['content']}"
+            )
+        else:
+            content = message["content"]
+
+        groq_messages.append({
+            "role": message["role"],
+            "content": content
+        })
+
+    # Generate the narrator's response.
+    with st.chat_message("assistant"):
+        with st.spinner("Thinking..."):
+
+            try:
+                response = get_llm_response(groq_messages)
+
+                st.caption("Narrator")
+                st.write(response)
+
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "speaker": "narrator",
+                    "content": response
+                })
+
+            except Exception as error:
+                st.error(f"Groq encountered an error: {error}")
