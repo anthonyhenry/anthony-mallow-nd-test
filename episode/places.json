@@ -104,23 +104,23 @@
   "dunes": {
     "name": "the dunes",
     "transition": "DUNES",
-    "sound": "the wind in the grass",
+    "sound": "the wind in the grass and the digging of sand with a shovel",
     "sound_file": "",
     "you_see": [
-      "tall grass dancing in the wind (we don't pull it out, it holds the dune together)",
-      "Pompon LeMousse, sitting on a big, lumpy towel"
+      "several holes in the sand",
+      "Grognon l'Oignon furiously digging holes in a patch of bare sand"
     ],
     "character": {
-      "id": "pompon",
-      "name": "Pompon LeMousse",
-      "mood": "grumpy and show-offy, he acts as if nothing happened",
-      "wants": "to win the contest, and for nobody to look under his towel",
-      "knows": "He picked up all the shells on the beach and hides them under his towel, because he is jealous of Yanis's castle. He won't admit it until someone looks underneath."
+      "id": "grognon",
+      "name": "Grognon l'Oignon",
+      "mood": "angry and frustrated, digging holes to calm himself down",
+      "wants": "to feel better after the wind ruined his sandcastle",
+      "knows": "Earlier this morning, Grognon found a pile of seashells inside one of the holes. When he returned later, the shells were gone and a trail of footprints led toward Hannah's hut."
     },
     "leads": {
-      "culprit": "Pompon's towel goes \"clink-clink\" when he moves.",
-      "shells": "Pompon's towel is all lumpy, as if there were lots of little things underneath.",
-      "decorations": "Little sticks and an old forgotten bucket are lying in the sand."
+      "culprit": "Grognon noticed a trail of footprints leading toward Hannah's hut.",
+      "shells": "Grognon remembers finding a pile of seashells inside one of the holes earlier this morning.",
+      "decorations": "Grognon has found some little sticks and an old forgotten bucket while digging."
     },
     "clue": "Someone left a pile of shells in a hole. Later, the shells were gone, and footprints led toward the hut.",
     "decorations": [

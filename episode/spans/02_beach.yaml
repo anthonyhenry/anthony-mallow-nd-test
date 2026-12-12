@@ -131,7 +131,7 @@ nodes:
         targets = {
           "stage": ["stage", "judges", "jury", "mayor", "tomato", "tomate", "microphone"],
           "water": ["water", "sea", "rocks", "rock", "pools", "lifeguard", "pascal", "watermelon", "pasteque", "pastèque"],
-          "dunes": ["dune", "dunes", "pompon", "lemousse", "towel", "grapefruit"],
+          "dunes": ["dune", "dunes", "grognon", "l'Oignon"],
           "stand": ["stand", "ice cream", "yanis"],
           "hut": ["hannah", "banana", "hut"],
         }
