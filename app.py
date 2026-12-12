@@ -34,10 +34,31 @@ from node_runner import (
     process_reply_hook,
     get_last_player_message
 )
+from localization import (
+    localize_text,
+    normalize_player_input,
+    get_character_display_name
+)
 
 
 # Load environment variables from .env
 load_dotenv()
+
+
+# ----------------------------
+# Character Avatars
+# ----------------------------
+
+CHARACTER_AVATARS = {
+    "narrator": "📖",
+    "agatha": "🥝",
+    "yanis": "🌽",
+    "pompon": "🍊",
+    "mayor": "🍅",
+    "pascal": "🍉",
+    "user": "🕵️"
+}
+
 
 st.set_page_config(
     page_title="Agatha Kiwi - Local Test",
@@ -98,6 +119,17 @@ player_name = st.sidebar.text_input(
 
 if not player_name:
     player_name = "Little Detective"
+
+character_locale = st.sidebar.radio(
+    "Character Names",
+    options=["us", "fr"],
+    format_func=lambda option: (
+        "US Adaptation"
+        if option == "us"
+        else "Original French"
+    ),
+    key="character_name_setting"
+)
 
 if st.sidebar.button("Restart Adventure"):
 
@@ -458,9 +490,14 @@ def process_player_turn(player_input=None):
 
     if player_input is not None:
 
+        normalized_input = normalize_player_input(
+            player_input
+        )
+
         st.session_state.messages.append({
             "role": "user",
-            "content": player_input
+            "content": normalized_input,
+            "display_content": player_input
         })
 
     # ----------------------------
@@ -823,12 +860,51 @@ with st.expander("Engine Debug"):
 
 for message in st.session_state.messages:
 
-    with st.chat_message(message["role"]):
+    # Determine the character's avatar.
+    if message["role"] == "assistant":
+
+        character_id = message.get(
+            "speaker",
+            "narrator"
+        )
+
+        avatar = CHARACTER_AVATARS.get(
+            character_id,
+            "💬"
+        )
+
+    else:
+
+        avatar = CHARACTER_AVATARS["user"]
+
+    # Display the chat message.
+    with st.chat_message(
+        message["role"],
+        avatar=avatar
+    ):
 
         if message["role"] == "assistant":
-            st.caption(message.get("speaker", "Narrator").title())
 
-        st.write(message["content"])
+            speaker = get_character_display_name(
+                character_id,
+                character_locale
+            )
+
+            st.caption(speaker)
+
+            content = localize_text(
+                message["content"],
+                character_locale
+            )
+
+        else:
+
+            content = message.get(
+                "display_content",
+                message["content"]
+            )
+
+        st.write(content)
 
 if st.session_state.get("testing_notice"):
     st.info(
@@ -892,7 +968,10 @@ player_input = st.chat_input(
 
 if player_input:
 
-    with st.chat_message("user"):
+    with st.chat_message(
+        "user",
+        avatar=CHARACTER_AVATARS["user"]
+    ):
         st.write(player_input)
 
     with st.spinner("Thinking..."):
