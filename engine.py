@@ -473,9 +473,21 @@ def build_turn_prompt(
     )
 
     if additional_instructions:
-
         system_prompt += (
-            "\n\nCURRENT TURN GUIDANCE\n\n"
+            "\n\n"
+            "MANDATORY CURRENT TURN INSTRUCTIONS\n\n"
+            "The following instructions were generated "
+            "by the game engine based on the player's "
+            "current behavior and game state.\n"
+            "They are mandatory for this turn, not "
+            "optional suggestions.\n"
+            "Follow them instead of the normal turn "
+            "behavior wherever they differ.\n"
+            "Continue to respect the established world "
+            "facts and character personalities.\n"
+            "If these instructions require a transition "
+            "or context update, include the exact "
+            "required control tags in your response.\n\n"
             + "\n".join(additional_instructions)
         )
 
