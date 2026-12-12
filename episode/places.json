@@ -20,9 +20,18 @@
       "shells": "Yanis wonders where that big bag went.",
       "decorations": "Yanis looks at his colorful wooden spoons: \"What if we decorated with these?\""
     },
-    "clue": "At dawn, Yanis saw Pompon walk by with a big bag that went \"clink-clink\".",
-    "decorations": ["colorful wooden spoons", "empty ice cream cones", "chocolate chips"],
-    "next": ["stage", "water", "dunes"]
+    "clue": "At dawn, Yanis saw someone carrying a large basket that went \"clink-clink\".",
+    "decorations": [
+      "colorful wooden spoons",
+      "empty ice cream cones",
+      "chocolate chips"
+    ],
+    "next": [
+      "stage",
+      "water",
+      "dunes",
+      "hut"
+    ]
   },
   "stage": {
     "name": "the judges' stage",
@@ -45,9 +54,18 @@
       "shells": "The mayor finds it odd that a castle could shine without any shells.",
       "decorations": "The mayor shows the bunting and ribbons from the prize-giving: he has lots to spare."
     },
-    "clue": "This morning, Pompon bragged that he would have \"the shiniest castle on the beach\".",
-    "decorations": ["bunting", "ribbons from the prize-giving", "confetti"],
-    "next": ["stand", "water", "dunes"]
+    "clue": "This morning, Hannah said she would have a surprise for the contestants.",
+    "decorations": [
+      "bunting",
+      "ribbons from the prize-giving",
+      "confetti"
+    ],
+    "next": [
+      "stand",
+      "water",
+      "dunes",
+      "hut"
+    ]
   },
   "water": {
     "name": "the water's edge and its rock pools",
@@ -70,9 +88,18 @@
       "shells": "Pascal points at a shell lying alone on the sand, then another one, further on, toward the dunes.",
       "decorations": "Pascal points at the smooth pebbles and the driftwood the sea brought in last night."
     },
-    "clue": "Tracks that smell of grapefruit head to the dunes, with shells dropped along the way.",
-    "decorations": ["smooth pebbles", "driftwood", "seagull feathers"],
-    "next": ["stand", "stage", "dunes"]
+    "clue": "He saw Hannah picking things up along the beach early this morning.",
+    "decorations": [
+      "smooth pebbles",
+      "driftwood",
+      "seagull feathers"
+    ],
+    "next": [
+      "stand",
+      "stage",
+      "dunes",
+      "hut"
+    ]
   },
   "dunes": {
     "name": "the dunes",
@@ -95,8 +122,50 @@
       "shells": "Pompon's towel is all lumpy, as if there were lots of little things underneath.",
       "decorations": "Little sticks and an old forgotten bucket are lying in the sand."
     },
-    "clue": "The towel goes \"clink-clink\" when Pompon moves.",
-    "decorations": ["little sticks", "an old forgotten bucket"],
-    "next": ["stand", "stage", "water"]
+    "clue": "Someone left a pile of shells in a hole. Later, the shells were gone, and footprints led toward the hut.",
+    "decorations": [
+      "little sticks",
+      "an old forgotten bucket"
+    ],
+    "next": [
+      "stand",
+      "stage",
+      "water",
+      "hut"
+    ]
+  },
+  "hut": {
+    "name": "hut",
+    "transition": "HUT",
+    "character": {
+      "id": "hannah",
+      "name": "Hanna Banana",
+      "mood": "cheerful and excited to surprise contestants with her gift",
+      "wants": "to give every contestant a special gift",
+      "knows": "She collected all the seashells to make necklaces for the contestants. The shells are inside her covered basket. She does not realize that taking them caused a problem."
+    },
+    "you_see": [
+      "little rolls of string and colorful beads",
+      "a large basket covered with a yellow cloth",
+      "Hanna Banana sitting beside her craft supplies"
+    ],
+    "leads": {
+      "culprit": "Hannah has been working on a surprise for the contestants all morning.",
+      "shells": "Something inside Hannah's covered basket makes a little clinking sound when she moves it.",
+      "decorations": "Hannah has spare colorful beads and ribbons that she is happy to share."
+    },
+    "decorations": [
+      "colorful beads",
+      "colorful ribbons"
+    ],
+    "next": [
+      "stand",
+      "stage",
+      "water",
+      "dunes"
+    ],
+    "sound": "the gentle rustling of colorful ribbons",
+    "sound_file": "",
+    "clue": "Hannah's covered basket makes a clinking sound when she moves it."
   }
 }

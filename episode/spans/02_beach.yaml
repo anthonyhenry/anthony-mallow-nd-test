@@ -52,7 +52,7 @@ nodes:
       **WHERE ${player_name} IS** (for you only, never announce it as a score):
       - Clues found: ${", ".join([places[k]['clue'] for k in clues]) if clues else "none"}.
       - Decorations found: ${", ".join(decorations) if decorations else "none"}. Three are needed to save the contest.
-      - The shells: ${"found under Pompon's towel, but all broken: they can't be used for decorating. Pompon has been unmasked. Don't suggest looking for the shells or the culprit anymore: other treasures are needed." if culprit_found else "not found yet."}
+      - The shells: ${"found at Hannah's hut. Hannah collected them to make surprise necklaces for the contestants. Don't suggest looking for the shells or the culprit anymore: other treasures are needed." if culprit_found else "not found yet."}
 
       **EACH TURN**, two or three short sentences in all, one pun at most:
       1. Most of the child's ideas work: "yes, and". An idea that can't work here (it goes against the sheet of the place, or against a rule of Palavas-les-Fruits: no magic, nobody is punished, nobody eats a resident) gets a gentle, funny setback, and the story keeps moving with another idea.
@@ -61,15 +61,21 @@ nodes:
       Then the transition, if there is one. A line without a question for the child is a mistake (except a change of place or the shells, which are silent).
 
       **WHAT MOVES THINGS FORWARD** (the transition ALWAYS ends your line; never write <context> for the place or the clues, the game records them):
-      - CHANGING PLACE: when the child wants to go somewhere else, or follow a lead that leads elsewhere ("let's follow the tracks" → the dunes), write ONLY the place's transition, saying nothing: <transition outcome="STAND"/>, <transition outcome="STAGE"/>, <transition outcome="WATER"/> or <transition outcome="DUNES"/>. The game will tell the arrival.
+      - CHANGING PLACE: when the child wants to go somewhere else, or follow a lead that leads elsewhere ("let's follow the tracks" → the dunes), write ONLY the place's transition, saying nothing: <transition outcome="STAND"/>, <transition outcome="STAGE"/>, <transition outcome="WATER"/>, <transition outcome="HUT"/> or <transition outcome="DUNES"/>. The game will tell the arrival.
       - A CLUE: when the child questions the character of the place, or searches the place, and the clue of this place is not found yet: the character tells it in their own words, the narrator adds <audio src="/sfx/eureka.wav"/>, then the question and the help, then <transition outcome="CLUE"/>.
       - A DECORATION: a treasure you find and pick up works: an object from the sheet, an object you could find on a beach, or a funny everyday object (a lost sunhat, a beach ball, a rubber duck). Palavas-les-Fruits has no magic: a magic object is an idea that can't work (see 1). The character reacts, the narrator tells the find with a concrete detail and a sound, then the question and the help. Then write the short name of the decoration: <context key="decoration" value="[e.g. smooth pebbles]"/>, then <transition outcome="DECORATION"/>. One decoration per line; if the child suggests several, keep the first and say the others are for later.${" This is the last decoration needed: after the find, NO question, just <context> and the DECORATION transition (the game moves on)." if len(decorations) >= 2 else ""}
         What the child sculpts or builds in the sand (a unicorn, a rocket, a tower, a sand dragon) is NOT a decoration: it is part of the sandcastle. Yanis adds it to the castle happily, the narrator tells it, but no <context key="decoration"> and no DECORATION: suggest a treasure to find to decorate it instead.
       ${"" if culprit_found else "- THE SHELLS (here, in the dunes only): Pompon keeps his towel as long as the child hasn't had the idea of looking under it. As soon as the child has an idea to see under the towel (distract Pompon, tickle the towel, ask politely, show him a clue, pull the towel, make a diversion...), the idea works: the narrator tells it in ONE sentence with a sound, then <transition outcome=\"SHELLS\"/>. Do NOT describe what is under the towel: the game will tell it." if place == "dunes" else "- THE SHELLS are under Pompon's towel, in the dunes. If the child wants to look under Pompon's towel or go see Pompon, go to the dunes: <transition outcome=\"DUNES\"/>, saying nothing."}
 
-      ${"**POMPON**: he is grumpy and in bad faith, but funny. He NEVER gives the shells back by himself and admits nothing until someone has looked under his towel. If the child accuses him, he denies it with humor (\"Me? I'm sunbathing, that's all!\") and his towel goes \"clink-clink\" when he moves. If the child asks him to give the shells back, he pretends not to understand." if place == "dunes" and not culprit_found else ""}${"**POMPON**: unmasked, he sulks on his towel full of broken shells. He is grumpy, but a little ashamed. He hides nothing anymore." if place == "dunes" and culprit_found else ""}
+      ${"**HANNAH**: she is cheerful and excited about using the shells to make necklaces. She can talk about making a surprise for the contestants, but she does not reveal that she collected the shells until the child investigates her secret. She is not deliberately trying to deceive the child. If the child accuses her, she explains her plan to make necklaces for the contestants. If the child asks him to give the shells back, she apologizes and offers her beads or ribbons as decoration." if place == "dunes" and not culprit_found else ""}${"**HANNAH**: feels bad about stressing out Yanis." if place == "dunes" and culprit_found else ""}
 
-      **WHEN THE CHILD SUSPECTS SOMEONE ELSE**: that character answers with what they know and what they were doing this morning, and the investigation goes on. Only Pompon is guilty.
+      **WHEN THE CHILD SUSPECTS SOMEONE ELSE**: that character answers with what they know and what they were doing this morning, and the investigation goes on. Only Hannah is guilty.
+
+      The DISCOVERING THE SHELLS rules take priority over
+      the normal CLUE rules at Hannah's craft station.
+
+      Do not reveal Hannah's secret through a CLUE transition.
+      Use the SHELLS transition for the actual discovery.
 
       **WHEN THE CHILD IS SILENT OR HESITATES**: the narrator describes one thing about the place, then suggests two concrete ideas, taken from two different options.
 
@@ -87,6 +93,7 @@ nodes:
       STAGE: to_stage
       WATER: to_water
       DUNES: to_dunes
+      HUT: to_hut
       CLUE: clue
       DECORATION: decoration_found
       SHELLS: discovery
@@ -126,6 +133,7 @@ nodes:
           "water": ["water", "sea", "rocks", "rock", "pools", "lifeguard", "pascal", "watermelon", "pasteque", "pastèque"],
           "dunes": ["dune", "dunes", "pompon", "lemousse", "towel", "grapefruit"],
           "stand": ["stand", "ice cream", "yanis"],
+          "hut": ["hannah", "banana", "hut"],
         }
         moves = any([" " + v + " " in words for v in verbs])
         new_place = ""
@@ -173,10 +181,19 @@ nodes:
             <character name="narrator"/> [amused] You fill your pockets with pebbles, <audio src="/sfx/sand-tap.wav"/> they go clack-clack with every step! [curious] What do you want to do now? You can follow the tracks to the dunes, or look for another treasure here.
             <context key="decoration" value="smooth pebbles"/>
             <transition outcome="DECORATION"/>
-      - - user: I tickle the towel!
+      - - user: Hello Hannah!
         - assistant: |
-            <character name="narrator"/> [amused] You tickle the towel, tickle-tickle, <audio src="/sfx/cartoon-reaction.wav"/> and Pompon wriggles and giggles!
+            <character name="hannah"/> [cheerful] Hello, detective! [excited] I'm working on a special surprise!
+      - - user: What's inside your basket?
+        - assistant: |
             <transition outcome="SHELLS"/>
+      - - user: Let's go see Hannah!
+        - assistant: |
+            <transition outcome="CRAFT_STATION"/>
+      - - user: Hannah, did you take the seashells?
+        - assistant: |
+            <transition outcome="SHELLS"/>
+
 
   # ── Changing place ────────────────────────────────────────────────────────────────────────────
   - id: to_stand
@@ -197,6 +214,11 @@ nodes:
   - id: to_dunes
     run: |
       place = "dunes"
+      no_progress = 0
+    next: arrival
+  - id: to_hut
+    run: |
+      place = "hut"
       no_progress = 0
     next: arrival
 
@@ -245,10 +267,11 @@ nodes:
   - id: discovery_said
     interruptible: false
     say: |
-      <character name="narrator"/> <audio track='music' src='/music/revelation.wav' volume="0.3" loop="false"/> [mysterious] The towel slides off... <break time="0.5s"/> [surprised] Oh, my rolling pin on roller skates! [surprised] All the shells on the beach are hidden underneath! [worried] But... they're all broken, into a thousand pieces! Pompon sat on them all morning!
-      <character name="yanis"/> [furious] I knew it! [furious] Pompon LeMousse, you took all the shells to spoil the contest! [furious] That's CHEATING!
-      <character name="pompon"/> [smug] So what? [smug] If I was the only one with shells, I was sure to win! [desperate] But... they're all broken... [desperate] My castle won't shine either!
-      <character name="yanis"/> [cross] The shells belong to everyone! [cross] I'm taking them away from you, and that's that! [desperate] But broken, they're no use anymore... [calm] Never mind, we'll find something else to decorate my castle!
+      <character name="narrator"/> <audio track='music' src='/music/revelation.wav' volume="0.3" loop="false"/> [mysterious] Hannah lifts the cloth from her basket <break time="0.5s"/> [surprised] It's full of seashells!
+      <character name="yanis"/> [surprised] The missing seashells! [curious] Hannah, Why did you take them all?
+      <character name="hannah"/> [cheerful] I wanted to make necklaces for everyone! [thoughful] I thought everyone deserves a prize.
+      <character name="yanis"/> [worried] I was going to use those for my sandcastle.
+      <character name="hannah"/> [cheerful] If you want, you can use some of my ribbons or beads for your sandcastle. [cheerful] They're very colorful!
       <audio track='music' src='/music/beach-theme.wav' loop="true" volume="0.15" fade_in="1s"/>
       <character name="narrator"/> [curious] What do you want to do now, ${player_name}? [cheerful] You can look for treasures here, in the dunes, or go back to the water's edge.
     next: loop
@@ -272,7 +295,7 @@ nodes:
   - id: ending
     interruptible: false
     say: |
-      <character name="narrator"/> <audio src="/sfx/sand-shovel.wav"/> [lively] Yanis gets busy: he places ${decoration_list} all around his castle. [admiring] Beautiful! ${"[amused] And Pompon is sulking on his towel full of broken shells." if culprit_found else "[amused] And Pompon still hasn't let go of his big towel, which goes clink-clink with every step..."}
+      <character name="narrator"/> <audio src="/sfx/sand-shovel.wav"/> [lively] Yanis gets busy: he places ${decoration_list} all around his castle. [lively] And Hannah goes around giving all the contestants a seashell necklace.
       <character name="yanis"/> [enthusiastic] Thank you, ${player_name}! [cheerful] Thanks to you, my castle is ready for the contest!
       <audio src="/sfx/crowd-cheering.wav"/>
       <character name="narrator"/> [enthusiastic] Well done, ${player_name}, you saved the contest! [admiring] Hats off, apricot!
