@@ -69,31 +69,30 @@
     ]
   },
   "water": {
-    "name": "the water's edge and its rock pools",
+    "name": "the water's edge",
     "transition": "WATER",
     "sound": "the waves and the seagulls",
     "sound_file": "/amb/waves-seagulls-short.wav",
     "you_see": [
-      "rock pools where the waves make foam",
-      "the lifeguard's tall chair, with its red umbrella"
+      "Ambroise Framboise walking with Bébé Framboise",
+      "colorful plastic bottle caps scattered in the sand"
     ],
     "character": {
-      "id": "pascal",
-      "name": "Pascal Pastèque, the lifeguard",
-      "mood": "calm and watchful, he keeps an eye on the sea with his binoculars",
-      "wants": "everyone to have a lovely day at the beach",
-      "knows": "This morning, from his tall chair, he saw tracks that smell of grapefruit heading to the dunes, with shells dropped along the way."
+      "id": "ambroise",
+      "name": "Ambroise Framboise",
+      "mood": "frustrated by the litter on the beach but friendly and caring",
+      "wants": "to enjoy a walk with Bébé Framboise and keep the beach clean and safe",
+      "knows": "While walking with Bébé Framboise early this morning, Ambroise saw Hannah picking things up along the beach."
     },
     "leads": {
-      "culprit": "Pascal noticed a funny smell on the sand this morning.",
-      "shells": "Pascal points at a shell lying alone on the sand, then another one, further on, toward the dunes.",
-      "decorations": "Pascal points at the smooth pebbles and the driftwood the sea brought in last night."
+      "culprit": "Ambroise remembers seeing Hannah collecting things along the beach this morning.",
+      "shells": "Ambroise wonders what Hannah was collecting so early in the morning.",
+      "decorations": "One man's trash is another man's treasure! Ambroise suggests collecting colorful plastic bottle caps scattered in the sand."
     },
-    "clue": "He saw Hannah picking things up along the beach early this morning.",
+    "clue": "Ambroise saw Hannah picking things up along the beach early this morning.",
     "decorations": [
-      "smooth pebbles",
-      "driftwood",
-      "seagull feathers"
+      "trash",
+      "colorful plastic bottle caps"
     ],
     "next": [
       "stand",
