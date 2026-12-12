@@ -424,6 +424,34 @@ def get_node_destination(
         current_node
     )
 
+def format_dialogue_examples(examples):
+    """Convert YAML dialogue examples into prompt text."""
+
+    if not examples:
+        return ""
+
+    sections = []
+
+    for index, example in enumerate(examples, start=1):
+
+        lines = [f"Example {index}:"]
+
+        for message in example:
+
+            if "user" in message:
+                lines.append(
+                    f"Player: {message['user']}"
+                )
+
+            elif "assistant" in message:
+                lines.append(
+                    f"Assistant: {message['assistant']}"
+                )
+
+        sections.append("\n".join(lines))
+
+    return "\n\n".join(sections)
+
 def build_turn_prompt(
     nodes,
     current_node,
@@ -471,6 +499,29 @@ def build_turn_prompt(
         game_state,
         places
     )
+
+    # Include dialogue examples from the current node.
+    node = get_node(nodes, current_node)
+
+    examples = node.get("examples", [])
+
+    formatted_examples = format_dialogue_examples(examples)
+
+    if formatted_examples:
+
+        system_prompt += (
+            "\n\n"
+            "DIALOGUE EXAMPLES\n\n"
+            "The following examples demonstrate appropriate "
+            "dialogue, narrative behavior, and control tags.\n"
+            "They are illustrative examples, not events "
+            "that have occurred in the current adventure.\n"
+            "Use them as guidance, but adapt your response "
+            "to the actual player input and current game state.\n"
+            "Never assume an example's location, discoveries, "
+            "or inventory applies to the current adventure.\n\n"
+            + formatted_examples
+        )
 
     if additional_instructions:
         system_prompt += (
