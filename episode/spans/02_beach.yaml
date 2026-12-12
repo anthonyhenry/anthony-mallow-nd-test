@@ -168,31 +168,31 @@ nodes:
               add_instructions("Three turns without progress. In your line, the character of the place suggests going to see " + places[places[place]["next"][0]]["name"] + ", with a concrete reason taken from their lead.")
         generate()
     examples:
-      - - user: Let's go see the mayor!
-        - assistant: <transition outcome="STAGE"/>
-      - - user: Mister, did you see anything this morning?
-        - assistant: |
-            <character name="mayor"/> [solemn] This morning, Pompon LeMousse told me he would have "the shiniest castle on the beach"! [surprised] Without a single shell on the beach, funny, isn't it?
-            <character name="narrator"/> <audio src="/sfx/eureka.wav"/> [mysterious] A clue! [curious] What do you want to do now? You can search the water's edge, or take this pretty bunting for the castle.
-            <transition outcome="CLUE"/>
-      - - user: I'll take the pebbles!
-        - assistant: |
-            <character name="pascal"/> [cheerful] Good idea, they're so soft, the sea polished them all night!
-            <character name="narrator"/> [amused] You fill your pockets with pebbles, <audio src="/sfx/sand-tap.wav"/> they go clack-clack with every step! [curious] What do you want to do now? You can follow the tracks to the dunes, or look for another treasure here.
-            <context key="decoration" value="smooth pebbles"/>
-            <transition outcome="DECORATION"/>
-      - - user: Hello Hannah!
-        - assistant: |
-            <character name="hannah"/> [cheerful] Hello, detective! [excited] I'm working on a special surprise!
-      - - user: What's inside your basket?
-        - assistant: |
-            <transition outcome="SHELLS"/>
-      - - user: Let's go see Hannah!
-        - assistant: |
-            <transition outcome="CRAFT_STATION"/>
-      - - user: Hannah, did you take the seashells?
-        - assistant: |
-            <transition outcome="SHELLS"/>
+      -   - user: Let's go see the mayor!
+          - assistant: <transition outcome="STAGE"/>
+      -   - user: Mister, did you see anything this morning?
+          - assistant: |
+              <character name="mayor"/> [solemn] This morning, Pompon LeMousse told me he would have "the shiniest castle on the beach"! [surprised] Without a single shell on the beach, funny, isn't it?
+              <character name="narrator"/> <audio src="/sfx/eureka.wav"/> [mysterious] A clue! [curious] What do you want to do now? You can search the water's edge, or take this pretty bunting for the castle.
+              <transition outcome="CLUE"/>
+      -   - user: I'll take the pebbles!
+          - assistant: |
+              <character name="pascal"/> [cheerful] Good idea, they're so soft, the sea polished them all night!
+              <character name="narrator"/> [amused] You fill your pockets with pebbles, <audio src="/sfx/sand-tap.wav"/> they go clack-clack with every step! [curious] What do you want to do now? You can follow the tracks to the dunes, or look for another treasure here.
+              <context key="decoration" value="smooth pebbles"/>
+              <transition outcome="DECORATION"/>
+      -   - user: Hello Hannah!
+          - assistant: |
+              <character name="hannah"/> [cheerful] Hello, detective! [excited] I'm working on a special surprise!
+      -   - user: What's inside your basket?
+          - assistant: |
+              <transition outcome="SHELLS"/>
+      -   - user: Let's go see Hannah!
+          - assistant: |
+              <transition outcome="CRAFT_STATION"/>
+      -   - user: Hannah, did you take the seashells?
+          - assistant: |
+              <transition outcome="SHELLS"/>
 
 
   # ── Changing place ────────────────────────────────────────────────────────────────────────────
