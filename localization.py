@@ -14,12 +14,18 @@ CHARACTER_NAMES = {
         "fr_short": "Yanis",
         "us_short": "Corey"
     },
-    "Grognon": {
+    "grognon": {
             "fr": "Grognon l'Oignon",
             "us": "Grumble the Onion",
             "fr_short": "Grognon",
             "us_short": "Grumble"
         },
+    "ambroise": {
+                "fr": "Ambroise Framboise",
+                "us": "Larry Raspberry",
+                "fr_short": "Ambroise",
+                "us_short": "Larry"
+            },
     "mayor": {
         "fr": "Thomas Tomate",
         "us": "Thomas Tomate",
