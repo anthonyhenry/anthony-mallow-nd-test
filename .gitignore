@@ -1,2 +1,4 @@
 .env
 __pycache__/
+# Narrative Content Editor backups
+*_editor_backups/
