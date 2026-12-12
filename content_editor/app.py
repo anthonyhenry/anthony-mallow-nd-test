@@ -8,7 +8,10 @@ import json, io, shutil, os, tempfile
 from ruamel.yaml import YAML
 from ruamel.yaml.scalarstring import LiteralScalarString
 
-yaml = YAML(); yaml.preserve_quotes = True; yaml.width = 120
+yaml = YAML()
+yaml.preserve_quotes = True
+yaml.width = 4096
+yaml.indent(mapping=2, sequence=4, offset=2)
 
 def dump(value):
     s = io.StringIO(); yaml.dump(value,s); return s.getvalue()
@@ -162,7 +165,7 @@ class Editor:
             item['id']=name; c.append(item); self.current=(self.current[0] if self.current else next(k for k in self.docs if k.startswith('spans/')),len(c)-1) if s=='Spans' else str(len(c)-1)
         else:
             if name in c: messagebox.showerror('Duplicate','ID already exists'); return
-            c[name]=deepcopy(c[self.current]) if copy and self.current in c else ({'type':'str','default':''} if s=='Game State' else {'name':name,'transition':name.upper(),'character':{},'you_see':[],'leads':{},'decorations':[],'next':[]}); self.current=name
+            c[name]=deepcopy(c[self.current]) if copy and self.current in c else ({'type':'str','default':''} if s=='Game State' else {'name': name,'transition': name.upper(),'sound': '','sound_file': '','you_see': [],'character': {},'leads': {},'clue': '','decorations': [],'next': []}); self.current=name
         self.render()
     def duplicate(self): self.add(True)
     def delete(self):
