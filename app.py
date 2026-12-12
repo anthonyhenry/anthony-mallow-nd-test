@@ -65,9 +65,6 @@ try:
     nodes = build_node_registry(spans)
     span_registry = build_span_registry(main, spans)
 
-    # Set the player's name
-    player_name = "Anthony"
-
     # Retrieve the episode-wide instructions.
     episode_prompt = main.get("prompt", "")
 
@@ -86,8 +83,42 @@ character_prompts = {
     if isinstance(character, dict) and "id" in character
 }
 
+# ----------------------------
+# Adventure Settings
+# ----------------------------
+
+st.sidebar.header("Adventure Settings")
+
+player_name = st.sidebar.text_input(
+    "Player Name",
+    value="Little Detective",
+    key="player_name_setting",
+    max_chars=40
+).strip()
+
+if not player_name:
+    player_name = "Little Detective"
+
 if st.sidebar.button("Restart Adventure"):
+
+    # Preserve application settings and API statistics.
+    preserved_state = {
+        key: st.session_state[key]
+        for key in [
+            "player_name_setting",
+            "character_name_setting",
+            "api_usage"
+        ]
+        if key in st.session_state
+    }
+
+    # Clear the current adventure.
     st.session_state.clear()
+
+    # Restore application settings.
+    for key, value in preserved_state.items():
+        st.session_state[key] = value
+
     st.rerun()
 
 # --------------------------------
@@ -397,6 +428,7 @@ def process_player_turn(player_input=None):
     # Reset turn debug information
     # ----------------------------
 
+    st.session_state.testing_notice = None
     st.session_state.last_transition = None
     st.session_state.pending_node = None
     st.session_state.transition_error = None
@@ -538,8 +570,22 @@ if st.sidebar.button(
     disabled=(
         st.session_state.get("runner_status")
         != "waiting_for_input"
+    ),
+    help=(
+        "Trigger the rescue sequence on the "
+        "next player turn."
     )
 ):
+
+    if "beach_turns" in st.session_state.game_state:
+
+        st.session_state.game_state["beach_turns"] = 15
+
+        st.session_state.testing_notice = (
+            "Beach turns set to 15. "
+            "The next player turn will trigger "
+            "the rescue sequence."
+        )
 
     if "beach_turns" in st.session_state.game_state:
 
@@ -784,6 +830,11 @@ for message in st.session_state.messages:
 
         st.write(message["content"])
 
+if st.session_state.get("testing_notice"):
+    st.info(
+        st.session_state.testing_notice,
+        icon="🧪"
+    )
 
 # --------------------------------
 # Handle player input
