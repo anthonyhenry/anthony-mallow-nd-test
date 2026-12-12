@@ -47,15 +47,16 @@
       "name": "Thomas Tomate, the mayor",
       "mood": "solemn and proud, he is rehearsing his prize-giving speech",
       "wants": "a beautiful contest, with no arguing, for the whole town",
-      "knows": "This morning, Pompon LeMousse bragged to him that he would have \"the shiniest castle on the beach\"."
+      "knows": "None of the contestants would Yanis's seashells because that would get them disqualified."
     },
     "leads": {
-      "culprit": "The mayor says one contestant did a lot of bragging this morning.",
+      "culprit": "The mayor wonders what kind of surprise Hannah is preparing for later.",
       "shells": "The mayor finds it odd that a castle could shine without any shells.",
-      "decorations": "The mayor shows the bunting and ribbons from the prize-giving: he has lots to spare."
+      "decorations": "The mayor offers his fancy pen as a decoration. He will make sure to get it back after the competition."
     },
     "clue": "This morning, Hannah said she would have a surprise for the contestants.",
     "decorations": [
+      "fancy pen",
       "bunting",
       "ribbons from the prize-giving",
       "confetti"
