@@ -166,15 +166,73 @@ class Editor:
         else:
             if name in c: messagebox.showerror('Duplicate','ID already exists'); return
             c[name]=deepcopy(c[self.current]) if copy and self.current in c else ({'type':'str','default':''} if s=='Game State' else {'name': name,'transition': name.upper(),'sound': '','sound_file': '','you_see': [],'character': {},'leads': {},'clue': '','decorations': [],'next': []}); self.current=name
+        if s == 'Locations':
+            # Connect the new location to every existing location.
+            c[name]['next'] = [
+                location_id for location_id in c
+                if location_id != name
+            ]
+
+            # Connect every existing location to the new location.
+            for location_id, location in c.items():
+                if location_id != name:
+                    destinations = location.setdefault('next', [])
+
+                    if name not in destinations:
+                        destinations.append(name)
         self.render()
     def duplicate(self): self.add(True)
     def delete(self):
-        if not self.folder or not self.commit() or self.current is None: return
-        c=self.collection()
-        if c is None or not messagebox.askyesno('Delete','Delete selected record? References will not be updated automatically.'): return
-        if isinstance(c,list): del c[int(self.current[1] if self.section=='Spans' else self.current)]
-        else: del c[self.current]
-        self.current=None; self.render()
+        if not self.folder or not self.commit() or self.current is None:
+            return
+
+        c = self.collection()
+
+        if c is None:
+            return
+
+        if self.section == 'Locations':
+            warning = (
+                'Delete selected location?\n\n'
+                'This location will also be removed from the '
+                'next lists of all other locations.\n\n'
+                'References in YAML files will not be updated.'
+            )
+        else:
+            warning = (
+                'Delete selected record? '
+                'References will not be updated automatically.'
+            )
+
+        if not messagebox.askyesno('Delete', warning):
+            return
+
+        if self.section == 'Locations':
+            deleted_id = self.current
+
+            # Delete the selected location.
+            del c[deleted_id]
+
+            # Remove references from all remaining locations.
+            for location in c.values():
+                location['next'] = [
+                    destination
+                    for destination in location.get('next', [])
+                    if destination != deleted_id
+                ]
+
+        elif isinstance(c, list):
+            del c[int(
+                self.current[1]
+                if self.section == 'Spans'
+                else self.current
+            )]
+
+        else:
+            del c[self.current]
+
+        self.current = None
+        self.render()
     def issues(self):
         m=self.docs['main.yaml']; loc=self.docs['places.json']; issues=[]; ids=[x.get('id') for x in m.get('characters',[])]; known=set(ids)
         if None in known or len(ids)!=len(known): issues.append('Missing or duplicate character IDs')
