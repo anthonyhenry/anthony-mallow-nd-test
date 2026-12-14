@@ -15,17 +15,29 @@ CHARACTER_NAMES = {
         "us_short": "Corey"
     },
     "grognon": {
-            "fr": "Grognon l'Oignon",
-            "us": "Grumble the Onion",
-            "fr_short": "Grognon",
-            "us_short": "Grumble"
-        },
+        "fr": "Grognon l'Oignon",
+        "us": "Grumble the Onion",
+        "fr_short": "Grognon",
+        "us_short": "Grumble"
+    },
+    "mangue": {
+        "fr": "Madame Mangue",
+        "us": "Mrs Mango",
+        "fr_short": "Mangue",
+        "us_short": "Mango"
+    },
+    "bruno": {
+        "fr": "Bruno Lartichaut",
+        "us": "Artie the Artichoke",
+        "fr_short": "Bruno",
+        "us_short": "Artie"
+    },
     "ambroise": {
-                "fr": "Ambroise Framboise",
-                "us": "Larry Raspberry",
-                "fr_short": "Ambroise",
-                "us_short": "Larry"
-            },
+        "fr": "Ambroise Framboise",
+        "us": "Larry Raspberry",
+        "fr_short": "Ambroise",
+        "us_short": "Larry"
+    },
     "mayor": {
         "fr": "Thomas Tomate",
         "us": "Thomas Tomate",

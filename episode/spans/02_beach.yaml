@@ -94,6 +94,9 @@ nodes:
       WATER: to_water
       DUNES: to_dunes
       HUT: to_hut
+      SANDCASTLE: to_sandcastle
+      TIDEPOOLS: to_tidepools
+      BOAT: to_boat
       CLUE: clue
       DECORATION: decoration_found
       SHELLS: discovery
@@ -134,6 +137,8 @@ nodes:
           "dunes": ["dune", "dunes", "grognon", "l'Oignon"],
           "stand": ["stand", "ice cream", "yanis"],
           "hut": ["hannah", "banana", "hut"],
+          "tidepools": ["tide", "pools", "tide pools", "rock pools", "madame", "mangue"],
+          "boat": ["boat", "fishing", "bruno", "lartichaut"],
           "sandcastle": ["sandcastle", "pompon", "leMousse", "grapefruit"]
         }
         moves = any([" " + v + " " in words for v in verbs])
@@ -220,6 +225,21 @@ nodes:
   - id: to_hut
     run: |
       place = "hut"
+      no_progress = 0
+    next: arrival
+  - id: to_sandcastle
+    run: |
+      place = "sandcastle"
+      no_progress = 0
+    next: arrival  
+  - id: to_tidepools
+    run: |
+      place = "tidepools"
+      no_progress = 0
+    next: arrival
+  - id: to_boat
+    run: |
+      place = "boat"
       no_progress = 0
     next: arrival
 

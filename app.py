@@ -59,6 +59,8 @@ CHARACTER_AVATARS = {
     "hannah": "🍌",
     "grognon": "🧅",
     "ambroise": "🍓",
+    "mangue": "🥭",
+    "bruno": "🥬",
     "user": "🕵️"
 }
 
