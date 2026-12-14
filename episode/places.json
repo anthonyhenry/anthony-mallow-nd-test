@@ -32,7 +32,8 @@
       "dunes",
       "hut",
       "sandcastle",
-      "tidepools"
+      "tidepools",
+      "boat"
     ]
   },
   "stage": {
@@ -69,7 +70,8 @@
       "dunes",
       "hut",
       "sandcastle",
-      "tidepools"
+      "tidepools",
+      "boat"
     ]
   },
   "water": {
@@ -104,7 +106,8 @@
       "dunes",
       "hut",
       "sandcastle",
-      "tidepools"
+      "tidepools",
+      "boat"
     ]
   },
   "dunes": {
@@ -139,7 +142,8 @@
       "water",
       "hut",
       "sandcastle",
-      "tidepools"
+      "tidepools",
+      "boat"
     ]
   },
   "hut": {
@@ -175,7 +179,8 @@
       "water",
       "dunes",
       "sandcastle",
-      "tidepools"
+      "tidepools",
+      "boat"
     ]
   },
   "sandcastle": {
@@ -207,7 +212,8 @@
       "water",
       "dunes",
       "hut",
-      "tidepools"
+      "tidepools",
+      "boat"
     ]
   },
   "tidepools": {
@@ -243,7 +249,43 @@
       "water",
       "dunes",
       "hut",
-      "sandcastle"
+      "sandcastle",
+      "boat"
+    ]
+  },
+  "boat": {
+    "name": "Bruno's fishing boat",
+    "transition": "BOAT",
+    "sound": "gentle waves lapping against the boat",
+    "sound_file": "/amb/waves-seagulls-short.wav",
+    "you_see": [
+      "Bruno preparing his fishing equipment",
+      "a fishing boat rocking on the water"
+    ],
+    "character": {
+      "id": "bruno",
+      "name": "Bruno Lartichaut",
+      "mood": "busy preparing his boat but cheerful and welcoming",
+      "wants": "to finish preparing his fishing boat before heading out to sea",
+      "knows": "Earlier this morning, Bruno saw someone carrying a large basket near the dunes. The basket made a clinking sound. He did not see who was carrying it or what was inside."
+    },
+    "leads": {
+      "culprit": "Bruno remembers seeing someone carrying something near the dunes this morning.",
+      "shells": "Bruno remembers hearing a strange clinking sound coming from the dunes earlier this morning.",
+      "decorations": "Bruno has fishing wire to lend."
+    },
+    "clue": "Bruno saw someone carrying a large basket near the dunes this morning. The basket went clink, clink, clink as they walked.",
+    "decorations": [
+      "fishing wire"
+    ],
+    "next": [
+      "stand",
+      "stage",
+      "water",
+      "dunes",
+      "hut",
+      "sandcastle",
+      "tidepools"
     ]
   }
 }
