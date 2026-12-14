@@ -167,5 +167,36 @@
       "water",
       "dunes"
     ]
+  },
+  "sandcastle": {
+    "name": "Pompon's giant sandcastle",
+    "transition": "SANDCASTLE",
+    "sound": "",
+    "sound_file": "",
+    "you_see": [
+      "the biggest sandcastle ever",
+      "Pompon standing nearby, admiring his work"
+    ],
+    "character": {
+      "id": "pompon",
+      "name": "Pompon LeMousse",
+      "mood": "grumpy and show-offy, he is hard pressed to offer any help to Yanis",
+      "wants": "to win the contest, but especially for Yanis to lose",
+      "knows": "He knows exactly who took the shells"
+    },
+    "leads": {
+      "culprit": "Pompon saw exactly who took the shells, it wasn't Madame Mangue",
+      "shells": "Pompon knows who has the shells, but doesn't know where they went with them.",
+      "decorations": null
+    },
+    "clue": "Earlier, Pompon saw someone take the shells. He doesn't want to say exactly who it was. All he says is that him and Madame Mangue are innocent.",
+    "decorations": [],
+    "next": [
+      "stand",
+      "stage",
+      "water",
+      "dunes",
+      "hut"
+    ]
   }
 }
