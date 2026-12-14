@@ -134,7 +134,7 @@ nodes:
           "dunes": ["dune", "dunes", "grognon", "l'Oignon"],
           "stand": ["stand", "ice cream", "yanis"],
           "hut": ["hannah", "banana", "hut"],
-          "sandcastle": ["sandcastle", "pompon", "leMousse"]
+          "sandcastle": ["sandcastle", "pompon", "leMousse", "grapefruit"]
         }
         moves = any([" " + v + " " in words for v in verbs])
         new_place = ""
