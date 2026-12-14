@@ -31,7 +31,8 @@
       "water",
       "dunes",
       "hut",
-      "sandcastle"
+      "sandcastle",
+      "tidepools"
     ]
   },
   "stage": {
@@ -67,7 +68,8 @@
       "water",
       "dunes",
       "hut",
-      "sandcastle"
+      "sandcastle",
+      "tidepools"
     ]
   },
   "water": {
@@ -101,7 +103,8 @@
       "stage",
       "dunes",
       "hut",
-      "sandcastle"
+      "sandcastle",
+      "tidepools"
     ]
   },
   "dunes": {
@@ -135,7 +138,8 @@
       "stage",
       "water",
       "hut",
-      "sandcastle"
+      "sandcastle",
+      "tidepools"
     ]
   },
   "hut": {
@@ -170,7 +174,8 @@
       "stage",
       "water",
       "dunes",
-      "sandcastle"
+      "sandcastle",
+      "tidepools"
     ]
   },
   "sandcastle": {
@@ -201,7 +206,44 @@
       "stage",
       "water",
       "dunes",
-      "hut"
+      "hut",
+      "tidepools"
+    ]
+  },
+  "tidepools": {
+    "name": "tidepools",
+    "transition": "TIDEPOOLS",
+    "sound": "gentle waves splashing against the rocks",
+    "sound_file": "/amb/waves-seagulls-short.wav",
+    "you_see": [
+      "Madame Mangue observing marine animals in the little pools of clear seawater between the rocks",
+      "shiny pebbles, smooth pieces of colorful sea glass, and a shark tooth"
+    ],
+    "character": {
+      "id": "mangue",
+      "name": "Madame Mangue",
+      "mood": "curious and fascinated by the marine life",
+      "wants": "to observe marine animals and share interesting discoveries with the child",
+      "knows": "many interesting facts about marine life. Bruno Lartichaut has been at his fishing boat all day and might have seen where the shells went"
+    },
+    "leads": {
+      "culprit": "Bruno Lartichaut has been at his fishing boat all day and might have seen where the shells went.",
+      "shells": "Madame Mangue worries that with all the shells gone, the hermit crabs won't have any to make homes out of.",
+      "decorations": "There are shiny pebbles, smooth pieces of colorful sea glass, and a shark tooth in the tide pools."
+    },
+    "clue": "Bruno Lartichaut has been at his fishing boat all day and might have seen where the shells went.",
+    "decorations": [
+      "shiny pebble",
+      "sea glass",
+      "a shark tooth"
+    ],
+    "next": [
+      "stand",
+      "stage",
+      "water",
+      "dunes",
+      "hut",
+      "sandcastle"
     ]
   }
 }
