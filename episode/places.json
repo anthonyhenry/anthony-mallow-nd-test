@@ -30,7 +30,8 @@
       "stage",
       "water",
       "dunes",
-      "hut"
+      "hut",
+      "sandcastle"
     ]
   },
   "stage": {
@@ -65,7 +66,8 @@
       "stand",
       "water",
       "dunes",
-      "hut"
+      "hut",
+      "sandcastle"
     ]
   },
   "water": {
@@ -98,7 +100,8 @@
       "stand",
       "stage",
       "dunes",
-      "hut"
+      "hut",
+      "sandcastle"
     ]
   },
   "dunes": {
@@ -131,7 +134,8 @@
       "stand",
       "stage",
       "water",
-      "hut"
+      "hut",
+      "sandcastle"
     ]
   },
   "hut": {
@@ -165,7 +169,8 @@
       "stand",
       "stage",
       "water",
-      "dunes"
+      "dunes",
+      "sandcastle"
     ]
   },
   "sandcastle": {
