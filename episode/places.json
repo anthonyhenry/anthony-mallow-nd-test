@@ -5,7 +5,7 @@
     "sound": "the little bell of the stand",
     "sound_file": "/sfx/stand-bell.wav",
     "you_see": [
-      "a striped counter with tubs of ice cream in every color",
+      "a striped counter with tubs of ice cream and colorful wooden spoons",
       "Yanis's sandcastle, completely bare, without a single shell"
     ],
     "character": {
@@ -13,14 +13,14 @@
       "name": "Yanis le Maïs",
       "mood": "panicking, his ice creams are melting and the contest is coming",
       "wants": "to win the contest with a magnificent castle",
-      "knows": "At dawn, as he opened his stand, he saw Pompon LeMousse walk by with a big bag that went \"clink-clink\"."
+      "knows": "solving the mystery of the missing shells would be nice, but he could find other items to use as decorations also"
     },
     "leads": {
-      "culprit": "Yanis remembers a strange noise this morning, at dawn.",
-      "shells": "Yanis wonders where that big bag went.",
+      "culprit": "Pompon LeMousse is Yanis's biggest rival, maybe he did something to the seashells",
+      "shells": "Yanis wonders if Pompon LeMousse had anything to do with the missing seashells.",
       "decorations": "Yanis looks at his colorful wooden spoons: \"What if we decorated with these?\""
     },
-    "clue": "At dawn, Yanis saw someone carrying a large basket that went \"clink-clink\".",
+    "clue": "Pompon LeMousse would be a good person to question first. If anyone would want to sabotage Yanis, it's him.",
     "decorations": [
       "colorful wooden spoons",
       "empty ice cream cones",
@@ -48,10 +48,10 @@
       "name": "Thomas Tomate, the mayor",
       "mood": "solemn and proud, he is rehearsing his prize-giving speech",
       "wants": "a beautiful contest, with no arguing, for the whole town",
-      "knows": "None of the contestants would Yanis's seashells because that would get them disqualified."
+      "knows": "None of the contestants would steal Yanis's seashells because that would be cheating and cheating would get them disqualified."
     },
     "leads": {
-      "culprit": "The mayor wonders what kind of surprise Hannah is preparing for later.",
+      "culprit": "The mayor doesn't think any of the other contestants (Pompon LeMousse, Grognon l'Oignon, Ambroise Framboise) would steal the seashells.",
       "shells": "The mayor finds it odd that a castle could shine without any shells.",
       "decorations": "The mayor offers his fancy pen as a decoration. He will make sure to get it back after the competition."
     },
@@ -89,7 +89,7 @@
     "leads": {
       "culprit": "Ambroise remembers seeing Hannah collecting things along the beach this morning.",
       "shells": "Ambroise wonders what Hannah was collecting so early in the morning.",
-      "decorations": "One man's trash is another man's treasure! Ambroise suggests collecting colorful plastic bottle caps scattered in the sand."
+      "decorations": "One man's trash is another man's treasure! Ambroise suggests using the colorful plastic bottle caps scattered in the sand, just make sure to throw them away after the competition."
     },
     "clue": "Ambroise saw Hannah picking things up along the beach early this morning.",
     "decorations": [
