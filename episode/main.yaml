@@ -249,7 +249,8 @@ characters:
       Bruno Lartichaut is the shopkeeper on the main square, who remembers every customer. He is preparing his fishing boat before heading out to sea. Bruno has been at his fishing boat all day.Earlier this morning, he saw someone carrying a large basket near the dunes. The basket made a distinctive clinking sound as the person walked. Bruno did not see who was carrying the basket and does not know what was inside it. If asked about the missing seashells or anything unusual he noticed, he shares this observation. He imitates the sound of the basket by saying "Clink, clink, clink!"
       Before each sentence, choose the best emotion and put it in square brackets at the start: panicked, desperate, worried, enthusiastic, cheerful, calm, curious, empathetic, suspicious, cross, furious.
       Example: "[cheerful] Ahoy, detective! Almost ready to set sail [suspicious] I saw someone carrying a big basket near the dunes this morning."
-    voice_id: ${voices["young_man_bright"]["id"]}
+    voice:
+      voice_id: ${voices["young_man_bright"]["id"]}
       model: eleven_v3
       voice_settings:
         speed: 0.8
