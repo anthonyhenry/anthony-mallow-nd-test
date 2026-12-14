@@ -147,18 +147,18 @@
     ]
   },
   "hut": {
-    "name": "hut",
+    "name": "Hannah's hut",
     "transition": "HUT",
     "sound": "the gentle rustling of colorful ribbons",
     "sound_file": "",
     "you_see": [
       "little rolls of string and colorful beads",
       "a large basket covered with a yellow cloth",
-      "Hanna Banana sitting beside her craft supplies"
+      "Hannah Banana sitting beside her craft supplies"
     ],
     "character": {
       "id": "hannah",
-      "name": "Hanna Banana",
+      "name": "Hannah Banana",
       "mood": "cheerful and excited to surprise contestants with her gift",
       "wants": "to give every contestant a special gift",
       "knows": "She collected all the seashells to make necklaces for the contestants. The shells are inside her covered basket. She does not realize that taking them caused a problem."
@@ -197,12 +197,12 @@
       "name": "Pompon LeMousse",
       "mood": "grumpy and show-offy, he is hard pressed to offer any help to Yanis",
       "wants": "to win the contest, but especially for Yanis to lose",
-      "knows": "He knows exactly who took the shells"
+      "knows": "He saw someone take the shells but will only say that he and Madame Mangue are innocent."
     },
     "leads": {
       "culprit": "Pompon saw exactly who took the shells, it wasn't Madame Mangue",
       "shells": "Pompon knows who has the shells, but doesn't know where they went with them. All he can share is that it wasn't him or Madame Mangue that took them.",
-      "decorations": null
+      "decorations": ""
     },
     "clue": "Earlier, Pompon saw someone take the shells. He doesn't want to say exactly who it was. All he says is that him and Madame Mangue are innocent.",
     "decorations": [],
