@@ -16,5 +16,5 @@ nodes:
     </pedalboard>
     <character name="agatha"/> [excited] How exciting, ${player_name}! [lively] A case on the beach, fantastikiwi! [encouraging] I'm staying at the agency: call me on the Kiwi-phone whenever you need me!
     <pedalboard track="foreground"></pedalboard>
-    <character name="yanis"/> [enthusiastic] I'm glad I've got you to help me ${player_name}! [calm] We can look for new decorations for me to use, or find out where the shells went. [enthusiastic] Lead the way! [curious] Should we explore around my ice cream stand, head for the dunes, or check in on my archrival Pompon LeMousse?
+    <character name="yanis"/> [enthusiastic] I'm glad I've got you to help me ${player_name}! [calm] We can look for new decorations for me to use, or find out where the shells went. [enthusiastic] Lead the way! [curious] Should we explore around my ice cream stand, head for the tide pools, or check in on my archrival Pompon LeMousse?
   next: exit
