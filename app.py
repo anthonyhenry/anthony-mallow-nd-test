@@ -68,7 +68,7 @@ CHARACTER_AVATARS = {
 
 
 st.set_page_config(
-    page_title="Agatha Kiwi - Local Test",
+    page_title="Agatha Kiwi ND Test",
     page_icon="🥝"
 )
 
