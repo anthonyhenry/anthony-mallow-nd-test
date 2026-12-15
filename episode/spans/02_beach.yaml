@@ -300,7 +300,7 @@ nodes:
   - id: three_decorations_said
     interruptible: false
     say: |
-      <character name="yanis"/> [enthusiastic] Wait, wait! [enthusiastic] ${decoration_list.capitalize()}: that's three treasures! [cheerful] My castle is going to be the most original on the whole beach, even without shells!
+      <character name="yanis"/> [enthusiastic] Wait, wait! [enthusiastic] ${decoration_list.capitalize()}: that's three treasures! [cheerful] My castle is going to be the most original on the whole beach!
     next: ending
 
   # ── The shells: found at Hannah's hut. Back to looking for treasures. ─────────────────────────
@@ -321,6 +321,7 @@ nodes:
       <character name="hannah"/> [cheerful] I'm making a special surprise for all the contestants! [worried] But I've run out of string. [curious] Do you have anything stringy I could use?
       <character name="narrator"/> [lively] You reach into your pocket and hand Hannah your ${string_item}.
       <character name="hannah"/> [excited] That's perfect! [cheerful] Now I can show you my surprise!
+    next: discovery_said
   - id: discovery_said
     interruptible: false
     say: |
@@ -332,6 +333,7 @@ nodes:
       <character name="narrator"/> [lively] Hannah picks out a beautiful seashell and hands it to Yanis.
       <character name="yanis"/> [enthusiastic] Thank you, Hannah! 
       <character name="hannah"/> [cheerful] You can also take some of my beads if you want. I've got plenty.
+      <audio track='music' src='/music/beach-theme.wav' loop="true" volume="0.15" fade_in="1s"/>
       <character name="narrator"/> [curious] What do you want to do now, ${player_name}? [cheerful] You can take some of Hannah's beads, or look for more decorations somewhere else like at the tide pools.
     next: loop
 

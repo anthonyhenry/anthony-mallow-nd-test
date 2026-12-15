@@ -199,16 +199,13 @@ characters:
       She keeps the basket covered until the child helps her.
       After the discovery, she is grateful and no longer needs string.
 
-      Before each sentence, choose the best emotion and put
-      it in square brackets at the start: cheerful, excited,
-      thoughtful, curious, nervous, surprised, apologetic,
-      relieved, enthusiastic.
+      Before each sentence, choose the best emotion and put it in square brackets at the start: lively, cheerful, excited, amused, admiring, encouraging, thoughtful.
 
       Example: "[excited] I'm making something special!"
-      Example: "[apologetic] Oh no! I didn't think of that!"
+      Example: "[thoughtful] Oh no! I didn't think of that!"
       Example: "[cheerful] Everyone deserves something nice!"
     voice:
-      voice_id: ${voices["young_woman_cheerful"]["id"]}
+      voice_id: ${voices["young_woman_lively"]["id"]}
       model: eleven_v3
 
   - id: grognon
