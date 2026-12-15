@@ -255,6 +255,7 @@ nodes:
       2. <character name="${places[place]['character']['id']}"/> greets the child in character, without revealing evidence or secrets.
       3. Ask one natural open-ended question.
       ${"SPECIAL ARRIVAL RULE: Grumble MUST explain that the wind knocked down his sandcastle and that digging holes helps him let out his anger in a healthy way. He then asks the child what they do when they feel angry. Grumble asks this question himself, instead of the narrator asking a question. This takes priority over the general greeting instructions above." if place == "dunes" else ""}
+      ${"SPECIAL ARRIVAL RULE: Madame Mangue MUST share one short, interesting, scientifically accurate fun fact about the tidepools or something found in them. Present the fact as a statement, NEVER as a question. Do not use phrases such as 'Did you know...?' or 'Have you ever wondered...?'. After sharing the fact, Madame Mangue asks exactly ONE simple question related to it. The narrator does not ask another question. This takes priority over the general greeting instructions above." if place == "tidepools" else ""}
       Then <transition outcome="SUCCESS"/>, with no <listen>.
     next: loop
 
