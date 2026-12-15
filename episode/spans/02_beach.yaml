@@ -23,6 +23,11 @@ context:
     default: ""
     description: The decoration the child just found, in a few words (e.g. "smooth pebbles").
 
+  string_item:
+    type: str
+    default: ""
+    description: The string-like decoration selected by the code for Hannah.
+
 nodes:
   - id: loop
     prompt: |
@@ -65,17 +70,13 @@ nodes:
       - A CLUE: when the child questions the character of the place, or searches the place, and the clue of this place is not found yet: the character tells it in their own words, the narrator adds <audio src="/sfx/eureka.wav"/>, then the question and the help, then <transition outcome="CLUE"/>.
       - A DECORATION: a treasure you find and pick up works: an object from the sheet, an object you could find on a beach, or a funny everyday object (a lost sunhat, a beach ball, a rubber duck). Palavas-les-Fruits has no magic: a magic object is an idea that can't work (see 1). The character reacts, the narrator tells the find with a concrete detail and a sound, then the question and the help. Then write the short name of the decoration: <context key="decoration" value="[e.g. smooth pebbles]"/>, then <transition outcome="DECORATION"/>. One decoration per line; if the child suggests several, keep the first and say the others are for later.${" This is the last decoration needed: after the find, NO question, just <context> and the DECORATION transition (the game moves on)." if len(decorations) >= 2 else ""}
         What the child sculpts or builds in the sand (a unicorn, a rocket, a tower, a sand dragon) is NOT a decoration: it is part of the sandcastle. Yanis adds it to the castle happily, the narrator tells it, but no <context key="decoration"> and no DECORATION: suggest a treasure to find to decorate it instead.
-      ${"" if culprit_found else "- THE SHELLS (here, in the hut only): Hannah keeps the shells in a covered basket. When the child has an idea to check the basket, write ONLY <transition outcome=\"SHELLS\"/>, saying nothing. Do not narrate any action, reveal the contents of the basket, play a sound, or ask a question. The game will tell the discovery." if place == "hut" else "- THE SHELLS are in a basket, in the hut. If the child wants to look at the basket or go see Hannah, go to the hut: <transition outcome=\"HUT\"/>, saying nothing."}
+      ${"" if culprit_found else "- THE SHELLS: Hannah keeps her basket covered until the child helps her find something stringy. If asked to inspect it or accused, she explains her surprise is not ready. Never reveal the shells or narrate opening the basket. The code handles discovery when the child arrives with string." if place == "hut" else "- If the child wants to visit Hannah or investigate her basket, output ONLY <transition outcome=\"HUT\"/>, saying nothing."}
 
-      ${"**HANNAH**: she is cheerful and excited about using the shells to make necklaces. She can talk about making a surprise for the contestants, but she does not reveal that she collected the shells until the child investigates her secret. She is not deliberately trying to deceive the child. If the child accuses her, she explains her plan to make necklaces for the contestants. If the child asks her to give the shells back, she apologizes and offers her beads or ribbons as decoration." if place == "hut" and not culprit_found else ""}${"**HANNAH**: feels bad about stressing out Yanis." if place == "hut" and culprit_found else ""}
+      ${"**HANNAH**: She needs something stringy for her surprise. Never reveal the necklaces or shells. If the child needs help finding string, suggest Bruno at his fishing boat. Her own spools are empty; do not invent string at the hut." if place == "hut" and not culprit_found else ""}${"**HANNAH**: She feels bad about stressing Yanis and is grateful for the string. She no longer needs string." if place == "hut" and culprit_found else ""}
 
       **WHEN THE CHILD SUSPECTS SOMEONE ELSE**: that character answers with what they know and what they were doing this morning, and the investigation goes on. Only Hannah is guilty.
 
-      The DISCOVERING THE SHELLS rules take priority over
-      the normal CLUE rules at Hannah's craft station.
-
-      Do not reveal Hannah's secret through a CLUE transition.
-      Use the SHELLS transition for the actual discovery.
+      **DISCOVERY RULE**: Never output the SHELLS transition or reveal Hannah's secret in generated dialogue. The code handles the discovery. Before discovery, Hannah may mention the clinking basket but never its contents. These rules take priority over normal CLUE and EACH TURN rules.
 
       **WHEN THE CHILD IS SILENT OR HESITATES**: the narrator describes one thing about the place, then suggests two concrete ideas, taken from two different options.
 
@@ -192,7 +193,7 @@ nodes:
               <character name="hannah"/> [cheerful] Hello, detective! [excited] I'm working on a special surprise!
       -   - user: What's inside your basket?
           - assistant: |
-              <transition outcome="SHELLS"/>
+              <character name="hannah"/> [cheerful] My surprise is not ready yet! [curious] Can you help me find something stringy?
       -   - user: Let's go see Hannah!
           - assistant: <transition outcome="HUT"/>
       -   - user: Can we use the wooden spoons?
@@ -245,6 +246,19 @@ nodes:
     next: arrival
 
   - id: arrival
+    run: |
+      string_item = ""
+      if place == "hut" and not culprit_found:
+        for d in decorations:
+          if any([word in d.lower() for word in ["string", "wire", "thread", "yarn", "ribbon", "rope", "twine", "cord", "seaweed", "shoelace"]]):
+            string_item = d
+            break
+  - id: arrival_check
+    if: string_item == ""
+    next: arrival_said
+  - id: arrival_with_string
+    next: discovery
+  - id: arrival_said
     take_turn: true
     prompt: |
       ${player_name} and Yanis arrive at ${places[place]['name']}.
@@ -257,6 +271,8 @@ nodes:
       ${"SPECIAL ARRIVAL RULE: Grumble MUST explain that the wind knocked down his sandcastle and that digging holes helps him let out his anger in a healthy way. He then asks the child what they do when they feel angry. Grumble asks this question himself, instead of the narrator asking a question. This takes priority over the general greeting instructions above." if place == "dunes" else ""}
       ${"SPECIAL ARRIVAL RULE: Madame Mangue MUST share one short, interesting, scientifically accurate fun fact about the tidepools or something found in them. Present the fact as a statement, NEVER as a question. Do not use phrases such as 'Did you know...?' or 'Have you ever wondered...?'. After sharing the fact, Madame Mangue asks exactly ONE simple question related to it. The narrator does not ask another question. This takes priority over the general greeting instructions above." if place == "tidepools" else ""}
       ${"SPECIAL ARRIVAL RULE: Ambroise MUST complain about the trash left on the beach, specifically mentioning the colorful plastic bottle caps scattered around him. He briefly explains why litter is bad for beach animals. He then asks the child exactly ONE simple question about what they could do with the trash. Do not immediately suggest using the bottle caps as sandcastle decorations. Ambroise asks the question himself, instead of the narrator. This takes priority over the general greeting instructions above." if place == "water" else ""}
+      ${"SPECIAL ARRIVAL RULE: Hannah MUST explain that she has run out of string for her surprise and ask exactly ONE simple question about finding something stringy. Do not reveal the shells or necklaces. Hannah asks the question herself. This takes priority over the general greeting instructions." if place == "hut" and not culprit_found else ""}
+      ${"Hannah thanks the child for helping her. Do not ask for more string or repeat the discovery." if place == "hut" and culprit_found else ""}
       Then <transition outcome="SUCCESS"/>, with no <listen>.
     next: loop
 
@@ -289,19 +305,34 @@ nodes:
 
   # ── The shells: found at Hannah's hut. Back to looking for treasures. ─────────────────────────
   - id: discovery
+    if: place != "hut" or culprit_found or string_item == "" or string_item not in decorations
+    next: loop
+  - id: discovery_confirmed
     run: |
+      decorations = [d for d in decorations if d != string_item]
+      if "seashell" not in decorations:
+        decorations = decorations + ["seashell"]
       culprit_found = True
       no_progress = 0
+  - id: hannah_receives_string
+    interruptible: false
+    say: |
+      <character name="narrator"/> [lively] You arrive at Hannah's hut with Yanis.
+      <character name="hannah"/> [excited] You found something stringy! [cheerful] That's just what I need for my surprise!
+      <character name="narrator"/> [lively] You hand Hannah the stringy treasure you found.
+      <character name="hannah"/> [excited] Now I can show you my surprise!
   - id: discovery_said
     interruptible: false
     say: |
       <character name="narrator"/> <audio track='music' src='/music/revelation.wav' volume="0.3" loop="false"/> [mysterious] Hannah lifts the cloth from her basket <break time="0.5s"/> [surprised] It's full of seashells!
-      <character name="yanis"/> [surprised] The missing seashells! [curious] Hannah, why did you take them all?
+      <character name="yanis"/> [surprised] The missing seashells!
       <character name="hannah"/> [cheerful] I wanted to make necklaces for everyone! [thoughtful] I thought everyone deserves a prize.
       <character name="yanis"/> [worried] I was going to use those for my sandcastle.
-      <character name="hannah"/> [cheerful] If you want, you can use some of my ribbons or beads for your sandcastle. [cheerful] They're very colorful!
-      <audio track='music' src='/music/beach-theme.wav' loop="true" volume="0.15" fade_in="1s"/>
-      <character name="narrator"/> [curious] What do you want to do now, ${player_name}? [cheerful] You can take some of Hannah's ribbons, or look for more decorations somewhere else like at the tide pools.
+      <character name="hannah"/> [apologetic] Oh no! I didn't mean to cause trouble. [cheerful] Here Yanis, this one's for you!
+      <character name="narrator"/> [lively] Hannah picks out a beautiful seashell and hands it to Yanis.
+      <character name="yanis"/> [enthusiastic] Thank you, Hannah! 
+      <character name="hannah"/> [cheerful] You can also take some of my beads if you want. I've got plenty.
+      <character name="narrator"/> [curious] What do you want to do now, ${player_name}? [cheerful] You can take some of Hannah's beads, or look for more decorations somewhere else like at the tide pools.
     next: loop
 
   # ── The written way out (max_turns or 16 turns) ───────────────────────────────────────────────
@@ -323,7 +354,7 @@ nodes:
   - id: ending
     interruptible: false
     say: |
-      <character name="narrator"/> <audio src="/sfx/sand-shovel.wav"/> [lively] Yanis gets busy: he places ${decoration_list} all around his castle. [lively] And Hannah goes around giving all the contestants a seashell necklace.
+      <character name="narrator"/> <audio src="/sfx/sand-shovel.wav"/> [lively] Yanis gets busy: he places ${decoration_list} all around his castle. ${"[lively] And Hannah goes around giving all the contestants a seashell necklace." if culprit_found else ""}
       <character name="yanis"/> [enthusiastic] Thank you, ${player_name}! [cheerful] Thanks to you, my castle is ready for the contest!
       <audio src="/sfx/crowd-cheering.wav"/>
       <character name="narrator"/> [enthusiastic] Well done, ${player_name}, you saved the contest! [admiring] Hats off, apricot!

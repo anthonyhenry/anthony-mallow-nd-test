@@ -149,10 +149,10 @@
   "hut": {
     "name": "Hannah's hut",
     "transition": "HUT",
-    "sound": "the gentle rustling of colorful ribbons",
+    "sound": "the gentle rustling of craft supplies",
     "sound_file": "",
     "you_see": [
-      "little rolls of string and colorful beads",
+      "empty spools of string and colorful beads",
       "a large basket covered with a yellow cloth",
       "Hannah Banana sitting beside her craft supplies"
     ],
@@ -160,18 +160,17 @@
       "id": "hannah",
       "name": "Hannah Banana",
       "mood": "cheerful and excited to surprise contestants with her gift",
-      "wants": "to give every contestant a special gift",
-      "knows": "She collected all the seashells to make necklaces for the contestants. The shells are inside her covered basket. She does not realize that taking them caused a problem."
+      "wants": "to find something stringy to finish a surprise gift for every contestant",
+      "knows": "She collected all the seashells to make necklaces for the contestants. The shells are inside her covered basket. She has run out of string and does not realize taking the shells caused a problem."
     },
     "leads": {
       "culprit": "Hannah has been working on a surprise for the contestants all morning.",
       "shells": "Something inside Hannah's covered basket makes a little clinking sound when she moves it.",
-      "decorations": "Hannah has spare colorful beads and ribbons that she is happy to share."
+      "decorations": "Hannah has spare colorful beads that she is happy to share."
     },
     "clue": "Hannah's covered basket makes a clinking sound when she moves it.",
     "decorations": [
-      "colorful beads",
-      "colorful ribbons"
+      "colorful beads"
     ],
     "next": [
       "stand",
