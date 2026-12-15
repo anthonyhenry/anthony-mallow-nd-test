@@ -1,4 +1,6 @@
 import streamlit as st
+import os
+import hmac
 import json
 import re
 from dotenv import load_dotenv
@@ -70,8 +72,48 @@ st.set_page_config(
     page_icon="🥝"
 )
 
-st.title("🥝 Agatha Kiwi")
-st.caption("Local Archie-inspired prototype")
+st.title("🥝 Agatha Kiwi: The Case of the Missing Shells")
+st.caption("A prototype by Anthony Hernandez")
+
+
+# ----------------------------
+# Password protection
+# ----------------------------
+
+def require_password():
+    """Block access until the session is authenticated."""
+    expected_password = os.getenv("APP_PASSWORD")
+    if not expected_password:
+        try:
+            expected_password = st.secrets.get("APP_PASSWORD")
+        except (FileNotFoundError, KeyError):
+            expected_password = None
+
+    if not expected_password:
+        st.error("Access password is not configured. Please contact the app owner.")
+        st.stop()
+
+    if st.session_state.get("app_authenticated", False):
+        return
+
+    def check_password():
+        entered = st.session_state.pop("access_password", "")
+        st.session_state.app_authenticated = hmac.compare_digest(
+            entered.encode("utf-8"), expected_password.encode("utf-8")
+        )
+
+    st.subheader("🔒 Design Test Access")
+    st.write("Please enter the access password to continue.")
+    with st.form("access_form"):
+        st.text_input("Password", type="password", key="access_password")
+        st.form_submit_button("Unlock experience", on_click=check_password)
+
+    if st.session_state.get("app_authenticated") is False:
+        st.error("Incorrect password. Please try again.")
+    st.stop()
+
+
+require_password()
 
 
 # --------------------------------
@@ -127,7 +169,7 @@ if not player_name:
 
 character_locale = st.sidebar.radio(
     "Character Names",
-    options=["us", "fr"],
+    options=["fr", "us"],
     format_func=lambda option: (
         "US Adaptation"
         if option == "us"
@@ -144,7 +186,8 @@ if st.sidebar.button("Restart Adventure"):
         for key in [
             "player_name_setting",
             "character_name_setting",
-            "api_usage"
+            "api_usage",
+            "app_authenticated"
         ]
         if key in st.session_state
     }
