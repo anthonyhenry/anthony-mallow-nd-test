@@ -318,9 +318,9 @@ nodes:
     interruptible: false
     say: |
       <character name="narrator"/> [lively] You arrive at Hannah's hut with Yanis.
-      <character name="hannah"/> [excited] You found something stringy! [cheerful] That's just what I need for my surprise!
-      <character name="narrator"/> [lively] You hand Hannah the stringy treasure you found.
-      <character name="hannah"/> [excited] Now I can show you my surprise!
+      <character name="hannah"/> [cheerful] I'm making a special surprise for all the contestants! [worried] But I've run out of string. [curious] Do you have anything stringy I could use?
+      <character name="narrator"/> [lively] You reach into your pocket and hand Hannah your ${string_item}.
+      <character name="hannah"/> [excited] That's perfect! [cheerful] Now I can show you my surprise!
   - id: discovery_said
     interruptible: false
     say: |
