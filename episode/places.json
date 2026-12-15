@@ -201,10 +201,12 @@
     "leads": {
       "culprit": "Pompon saw exactly who took the shells, it wasn't Madame Mangue",
       "shells": "Pompon knows who has the shells, but doesn't know where they went with them. All he can share is that it wasn't him or Madame Mangue that took them.",
-      "decorations": ""
+      "decorations": "Pompon thinks he'll win the competition even if Yanis decorates his sandcastle. He offers a small rock to Yanis"
     },
     "clue": "Earlier, Pompon saw someone take the shells. He doesn't want to say exactly who it was. All he says is that him and Madame Mangue are innocent.",
-    "decorations": [],
+    "decorations": [
+      "small rock"
+    ],
     "next": [
       "stand",
       "stage",
